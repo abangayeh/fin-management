@@ -1,1436 +1,569 @@
+
 "use strict";
 
-// ==========================================
-// FIN. MANAGEMENT KHAYALAN GRUP
-// APP.JS — BAGIAN 1/7
-// KONFIGURASI, BAHASA, DAN FUNGSI DASAR
-// ==========================================
+/* =====================================================
+   FIN. MANAGEMENT — KHAYALAN GRUP
+   APP.JS V2 — BAGIAN 1/6
+   Fondasi, pengaturan, tanggal, transaksi cepat
+   ===================================================== */
 
-// PENGAMAN LOGIN
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
 
-async function checkDashboardAccess() {
-  try {
-    const session = await window.FinAuth.getSession();
-
-    if (!session) {
-      window.location.replace("login.html");
-      return false;
-    }
-
-    window.FIN_CURRENT_USER = session.user;
-    document.documentElement.style.visibility = "visible";
-
-    return true;
-  } catch (error) {
-    console.error("Pemeriksaan login gagal:", error);
-    window.location.replace("login.html");
-    return false;
-  }
-}
-
-// ==========================================
-// ELEMEN HTML DAN KOMPATIBILITAS ID
-// ==========================================
-
-const selectorAliases = {
-  "#donutTotal": ["#categoryTotal"],
-  "#categoryDonut": ["#categoryChart"],
-  "#searchTransactions": ["#transactionSearch"],
-  "#quickHints": [".quick-hint-container"],
-  ".filter": [".filter-button"],
+const FIN_STORAGE = {
+  theme: "finmanagement_theme_v1",
+  cycle: "finmanagement_cycle_day_v1",
+  language: "finmanagement_language_v1",
+  currency: "finmanagement_currency_v1",
+  budgets: "finmanagement_budgets_v2",
+  reminders: "finmanagement_reminders_v2",
+  notes: "finmanagement_notes_v2"
 };
 
-const $ = selector => {
-  const element = document.querySelector(selector);
-  if (element) return element;
-
-  const alternatives = selectorAliases[selector] || [];
-
-  for (const alternative of alternatives) {
-    const found = document.querySelector(alternative);
-    if (found) return found;
-  }
-
-  return null;
-};
-
-function setText(selector, value) {
-  const element = $(selector);
-  if (element) element.textContent = value;
-}
-
-function setHTML(selector, value) {
-  const element = $(selector);
-  if (element) element.innerHTML = value;
-}
-
-// ==========================================
-// KONFIGURASI APLIKASI
-// ==========================================
-
-const THEME_KEY = "finmanagement_theme_v1";
-const CYCLE_KEY = "finmanagement_cycle_day_v1";
-const LANGUAGE_KEY = "finmanagement_language_v1";
-
-let theme = localStorage.getItem(THEME_KEY) || "dark";
-let cycleDay = Number(localStorage.getItem(CYCLE_KEY) || 1);
+let transactions = [];
+let logs = [];
 let periodOffset = 0;
 let activeFilter = "all";
-let activeCommentTransaction = null;
+let searchText = "";
+let cycleDay = Number(localStorage.getItem(FIN_STORAGE.cycle) || 1);
+let currency = localStorage.getItem(FIN_STORAGE.currency) || "JPY";
+let theme = localStorage.getItem(FIN_STORAGE.theme) || "dark";
+let currentLanguage = localStorage.getItem(FIN_STORAGE.language) || "id";
+let currentWallet = null;
+let currentUser = null;
+let ocrImage = null;
 
-let currentLanguage =
-  localStorage.getItem(LANGUAGE_KEY) || "id";
-
-// ==========================================
-// DAFTAR 20 BAHASA
-// ==========================================
-
-const FIN_LANGUAGES = {
-  id: "Bahasa Indonesia",
-  en: "English",
-  ja: "日本語",
-  zh: "中文",
-  ko: "한국어",
-  ar: "العربية",
-  ms: "Bahasa Melayu",
-  th: "ภาษาไทย",
-  vi: "Tiếng Việt",
-  fil: "Filipino",
-  hi: "हिन्दी",
-  bn: "বাংলা",
-  de: "Deutsch",
-  fr: "Français",
-  es: "Español",
-  pt: "Português",
-  it: "Italiano",
-  ru: "Русский",
-  tr: "Türkçe",
-  nl: "Nederlands"
+const FIN_CURRENCY = {
+  IDR: { symbol: "Rp", locale: "id-ID", digits: 0 },
+  JPY: { symbol: "¥", locale: "ja-JP", digits: 0 },
+  USD: { symbol: "$", locale: "en-US", digits: 2 },
+  EUR: { symbol: "€", locale: "de-DE", digits: 2 }
 };
 
-// ==========================================
-// WARNA GRAFIK
-// ==========================================
-
-const colors = [
-  "#9257ed",
-  "#f04468",
-  "#4388f5",
-  "#f4a21b",
-  "#e84c9c",
-  "#18b6c9",
-  "#13bd91",
-  "#8b9bad"
+const FIN_COLORS = [
+  "#7c8cff", "#36d6a0", "#ff7189", "#f5c66b",
+  "#bd82ed", "#45c6d9", "#f28e55", "#8b9bad"
 ];
 
-// ==========================================
-// KATEGORI TRANSAKSI
-// ==========================================
-
-const categories = [
-  ["Makanan", [
-    "makan", "beras", "nasi", "sayur", "ayam",
-    "ikan", "telur", "roti", "kopi", "susu",
-    "buah", "sembako", "food", "restaurant",
-    "lunch", "dinner", "breakfast", "食事",
-    "弁当", "ご飯", "食品"
-  ]],
-
-  ["Transportasi", [
-    "bensin", "solar", "parkir", "tol", "bus",
-    "kereta", "taksi", "grab", "gojek",
-    "transport", "gasoline", "train", "交通費",
-    "電車", "ガソリン", "バス"
-  ]],
-
-  ["Belanja", [
-    "belanja", "baju", "sepatu", "celana",
-    "tas", "sabun", "minimarket", "shopping",
-    "clothes", "買い物", "服"
-  ]],
-
-  ["Tempat Tinggal", [
-    "kos", "kontrakan", "sewa", "rumah",
-    "properti", "rent", "housing", "家賃"
-  ]],
-
-  ["Tagihan", [
-    "listrik", "air", "internet", "wifi",
-    "pulsa", "tagihan", "bill", "electricity",
-    "電気", "水道", "通信費"
-  ]],
-
-  ["Kesehatan", [
-    "obat", "dokter", "vitamin", "rumah sakit",
-    "kesehatan", "medicine", "hospital",
-    "病院", "薬"
-  ]],
-
-  ["Pendidikan", [
-    "sekolah", "kuliah", "buku", "kursus",
-    "education", "school", "学校", "授業料"
-  ]],
-
-  ["Hiburan", [
-    "nonton", "bioskop", "game", "liburan",
-    "hiburan", "entertainment", "movie",
-    "映画", "旅行"
-  ]],
-
-  ["Gaji", [
-    "gaji", "salary", "upah", "honor",
-    "paycheck", "給料", "給与"
-  ]],
-
-  ["Usaha", [
-    "jualan", "usaha", "bisnis", "freelance",
-    "dagangan", "proyek", "business", "売上"
-  ]],
-
-  ["Lainnya", []]
+const FIN_CATEGORIES = [
+  "Makanan", "Transportasi", "Belanja", "Tempat Tinggal",
+  "Tagihan", "Kesehatan", "Pendidikan", "Hiburan",
+  "Gaji", "Usaha", "Lainnya"
 ];
 
-// ==========================================
-// KAMUS TERJEMAHAN UTAMA
-// ==========================================
+/* ---------- UTILITAS DASAR ---------- */
 
-const FIN_TRANSLATIONS = {
-  id: {
-    income: "Pemasukan",
-    expense: "Pengeluaran",
-    balance: "Saldo",
-    food: "Makanan",
-    transport: "Transportasi",
-    shopping: "Belanja",
-    housing: "Tempat Tinggal",
-    bills: "Tagihan",
-    health: "Kesehatan",
-    education: "Pendidikan",
-    entertainment: "Hiburan",
-    salary: "Gaji",
-    business: "Usaha",
-    other: "Lainnya",
-    save: "Simpan",
-    cancel: "Batal",
-    delete: "Hapus",
-    search: "Cari transaksi",
-    comments: "Komentar Transaksi",
-    send: "Kirim Komentar",
-    loading: "Memuat...",
-    noComments: "Belum ada komentar.",
-    addSuccess: "Transaksi berhasil disimpan",
-    deleteSuccess: "Transaksi berhasil dihapus",
-    saveError: "Gagal menyimpan transaksi",
-    deleteError: "Gagal menghapus transaksi",
-    now: "Sekarang",
-    period: "Periode",
-    all: "Semua",
-    monthlyReport: "Laporan Bulanan",
-    quickEntry: "Catat transaksi cepat"
-  },
-
-  en: {
-    income: "Income",
-    expense: "Expense",
-    balance: "Balance",
-    food: "Food",
-    transport: "Transportation",
-    shopping: "Shopping",
-    housing: "Housing",
-    bills: "Bills",
-    health: "Health",
-    education: "Education",
-    entertainment: "Entertainment",
-    salary: "Salary",
-    business: "Business",
-    other: "Other",
-    save: "Save",
-    cancel: "Cancel",
-    delete: "Delete",
-    search: "Search transactions",
-    comments: "Transaction Comments",
-    send: "Send Comment",
-    loading: "Loading...",
-    noComments: "No comments yet.",
-    addSuccess: "Transaction saved successfully",
-    deleteSuccess: "Transaction deleted successfully",
-    saveError: "Failed to save transaction",
-    deleteError: "Failed to delete transaction",
-    now: "Current",
-    period: "Period",
-    all: "All",
-    monthlyReport: "Monthly Report",
-    quickEntry: "Quick transaction entry"
-  },
-
-  ja: {
-    income: "収入",
-    expense: "支出",
-    balance: "残高",
-    food: "食費",
-    transport: "交通費",
-    shopping: "買い物",
-    housing: "住居費",
-    bills: "請求",
-    health: "健康",
-    education: "教育",
-    entertainment: "娯楽",
-    salary: "給与",
-    business: "事業",
-    other: "その他",
-    save: "保存",
-    cancel: "キャンセル",
-    delete: "削除",
-    search: "取引を検索",
-    comments: "取引コメント",
-    send: "コメントを送信",
-    loading: "読み込み中...",
-    noComments: "コメントはありません。",
-    addSuccess: "取引を保存しました",
-    deleteSuccess: "取引を削除しました",
-    saveError: "取引の保存に失敗しました",
-    deleteError: "取引の削除に失敗しました",
-    now: "現在",
-    period: "期間",
-    all: "すべて",
-    monthlyReport: "月次レポート",
-    quickEntry: "クイック入力"
-  }
-};
-
-// ==========================================
-// BAGIAN 2/7 — TERJEMAHAN 20 BAHASA
-// ==========================================
-
-const EXTRA_TRANSLATIONS = {
-  zh: {
-    income:"收入", expense:"支出", balance:"余额",
-    categories:"类别", save:"保存", cancel:"取消",
-    delete:"删除", search:"搜索交易", comments:"评论",
-    send:"发送", loading:"加载中...", noComments:"暂无评论",
-    addSuccess:"交易添加成功", deleteSuccess:"交易已删除",
-    saveError:"保存失败", deleteError:"删除失败",
-    now:"现在", period:"期间", all:"全部",
-    monthlyReport:"月度报告", quickEntry:"快速输入"
-  },
-  ko: {
-    income:"수입", expense:"지출", balance:"잔액",
-    categories:"카테고리", save:"저장", cancel:"취소",
-    delete:"삭제", search:"거래 검색", comments:"댓글",
-    send:"보내기", loading:"불러오는 중...", noComments:"댓글이 없습니다",
-    addSuccess:"거래가 추가되었습니다", deleteSuccess:"거래가 삭제되었습니다",
-    saveError:"저장 실패", deleteError:"삭제 실패",
-    now:"지금", period:"기간", all:"전체",
-    monthlyReport:"월간 보고서", quickEntry:"빠른 입력"
-  },
-  ar: {
-    income:"الدخل", expense:"المصروفات", balance:"الرصيد",
-    categories:"الفئات", save:"حفظ", cancel:"إلغاء",
-    delete:"حذف", search:"بحث عن المعاملات", comments:"التعليقات",
-    send:"إرسال", loading:"جار التحميل...", noComments:"لا توجد تعليقات",
-    addSuccess:"تمت إضافة المعاملة", deleteSuccess:"تم حذف المعاملة",
-    saveError:"فشل الحفظ", deleteError:"فشل الحذف",
-    now:"الآن", period:"الفترة", all:"الكل",
-    monthlyReport:"التقرير الشهري", quickEntry:"إدخال سريع"
-  },
-  ms: {
-    income:"Pendapatan", expense:"Perbelanjaan", balance:"Baki",
-    categories:"Kategori", save:"Simpan", cancel:"Batal",
-    delete:"Padam", search:"Cari transaksi", comments:"Komen",
-    send:"Hantar", loading:"Memuatkan...", noComments:"Tiada komen",
-    addSuccess:"Transaksi berjaya ditambah", deleteSuccess:"Transaksi dipadam",
-    saveError:"Gagal menyimpan", deleteError:"Gagal memadam",
-    now:"Sekarang", period:"Tempoh", all:"Semua",
-    monthlyReport:"Laporan bulanan", quickEntry:"Input pantas"
-  },
-  th: {
-    income:"รายรับ", expense:"รายจ่าย", balance:"ยอดคงเหลือ",
-    categories:"หมวดหมู่", save:"บันทึก", cancel:"ยกเลิก",
-    delete:"ลบ", search:"ค้นหารายการ", comments:"ความคิดเห็น",
-    send:"ส่ง", loading:"กำลังโหลด...", noComments:"ไม่มีความคิดเห็น",
-    addSuccess:"เพิ่มรายการแล้ว", deleteSuccess:"ลบรายการแล้ว",
-    saveError:"บันทึกไม่สำเร็จ", deleteError:"ลบไม่สำเร็จ",
-    now:"ตอนนี้", period:"ช่วงเวลา", all:"ทั้งหมด",
-    monthlyReport:"รายงานประจำเดือน", quickEntry:"บันทึกด่วน"
-  },
-  vi: {
-    income:"Thu nhập", expense:"Chi tiêu", balance:"Số dư",
-    categories:"Danh mục", save:"Lưu", cancel:"Hủy",
-    delete:"Xóa", search:"Tìm giao dịch", comments:"Bình luận",
-    send:"Gửi", loading:"Đang tải...", noComments:"Chưa có bình luận",
-    addSuccess:"Đã thêm giao dịch", deleteSuccess:"Đã xóa giao dịch",
-    saveError:"Lưu thất bại", deleteError:"Xóa thất bại",
-    now:"Bây giờ", period:"Khoảng thời gian", all:"Tất cả",
-    monthlyReport:"Báo cáo hàng tháng", quickEntry:"Nhập nhanh"
-  },
-  fil: {
-    income:"Kita", expense:"Gastos", balance:"Balanse",
-    categories:"Mga kategorya", save:"I-save", cancel:"Kanselahin",
-    delete:"Tanggalin", search:"Maghanap ng transaksyon", comments:"Mga komento",
-    send:"Ipadala", loading:"Naglo-load...", noComments:"Walang komento",
-    addSuccess:"Naidagdag ang transaksyon", deleteSuccess:"Natanggal ang transaksyon",
-    saveError:"Hindi na-save", deleteError:"Hindi natanggal",
-    now:"Ngayon", period:"Panahon", all:"Lahat",
-    monthlyReport:"Buwanang ulat", quickEntry:"Mabilis na input"
-  },
-  hi: {
-    income:"आय", expense:"खर्च", balance:"शेष राशि",
-    categories:"श्रेणियाँ", save:"सहेजें", cancel:"रद्द करें",
-    delete:"हटाएँ", search:"लेन-देन खोजें", comments:"टिप्पणियाँ",
-    send:"भेजें", loading:"लोड हो रहा है...", noComments:"कोई टिप्पणी नहीं",
-    addSuccess:"लेन-देन जोड़ा गया", deleteSuccess:"लेन-देन हटाया गया",
-    saveError:"सहेजना विफल", deleteError:"हटाना विफल",
-    now:"अभी", period:"अवधि", all:"सभी",
-    monthlyReport:"मासिक रिपोर्ट", quickEntry:"त्वरित प्रविष्टि"
-  },
-  bn: {
-    income:"আয়", expense:"ব্যয়", balance:"ব্যালেন্স",
-    categories:"বিভাগ", save:"সংরক্ষণ", cancel:"বাতিল",
-    delete:"মুছুন", search:"লেনদেন খুঁজুন", comments:"মন্তব্য",
-    send:"পাঠান", loading:"লোড হচ্ছে...", noComments:"কোনো মন্তব্য নেই",
-    addSuccess:"লেনদেন যোগ হয়েছে", deleteSuccess:"লেনদেন মুছে ফেলা হয়েছে",
-    saveError:"সংরক্ষণ ব্যর্থ", deleteError:"মুছে ফেলা ব্যর্থ",
-    now:"এখন", period:"সময়কাল", all:"সব",
-    monthlyReport:"মাসিক প্রতিবেদন", quickEntry:"দ্রুত ইনপুট"
-  },
-  de: {
-    income:"Einnahmen", expense:"Ausgaben", balance:"Kontostand",
-    categories:"Kategorien", save:"Speichern", cancel:"Abbrechen",
-    delete:"Löschen", search:"Transaktionen suchen", comments:"Kommentare",
-    send:"Senden", loading:"Wird geladen...", noComments:"Keine Kommentare",
-    addSuccess:"Transaktion hinzugefügt", deleteSuccess:"Transaktion gelöscht",
-    saveError:"Speichern fehlgeschlagen", deleteError:"Löschen fehlgeschlagen",
-    now:"Jetzt", period:"Zeitraum", all:"Alle",
-    monthlyReport:"Monatsbericht", quickEntry:"Schnelleingabe"
-  },
-  fr: {
-    income:"Revenus", expense:"Dépenses", balance:"Solde",
-    categories:"Catégories", save:"Enregistrer", cancel:"Annuler",
-    delete:"Supprimer", search:"Rechercher une transaction", comments:"Commentaires",
-    send:"Envoyer", loading:"Chargement...", noComments:"Aucun commentaire",
-    addSuccess:"Transaction ajoutée", deleteSuccess:"Transaction supprimée",
-    saveError:"Échec de l'enregistrement", deleteError:"Échec de la suppression",
-    now:"Maintenant", period:"Période", all:"Tout",
-    monthlyReport:"Rapport mensuel", quickEntry:"Saisie rapide"
-  },
-  es: {
-    income:"Ingresos", expense:"Gastos", balance:"Saldo",
-    categories:"Categorías", save:"Guardar", cancel:"Cancelar",
-    delete:"Eliminar", search:"Buscar transacciones", comments:"Comentarios",
-    send:"Enviar", loading:"Cargando...", noComments:"Sin comentarios",
-    addSuccess:"Transacción añadida", deleteSuccess:"Transacción eliminada",
-    saveError:"Error al guardar", deleteError:"Error al eliminar",
-    now:"Ahora", period:"Período", all:"Todos",
-    monthlyReport:"Informe mensual", quickEntry:"Entrada rápida"
-  },
-  pt: {
-    income:"Receitas", expense:"Despesas", balance:"Saldo",
-    categories:"Categorias", save:"Salvar", cancel:"Cancelar",
-    delete:"Excluir", search:"Buscar transações", comments:"Comentários",
-    send:"Enviar", loading:"Carregando...", noComments:"Sem comentários",
-    addSuccess:"Transação adicionada", deleteSuccess:"Transação excluída",
-    saveError:"Falha ao salvar", deleteError:"Falha ao excluir",
-    now:"Agora", period:"Período", all:"Todos",
-    monthlyReport:"Relatório mensal", quickEntry:"Entrada rápida"
-  },
-  it: {
-    income:"Entrate", expense:"Uscite", balance:"Saldo",
-    categories:"Categorie", save:"Salva", cancel:"Annulla",
-    delete:"Elimina", search:"Cerca transazioni", comments:"Commenti",
-    send:"Invia", loading:"Caricamento...", noComments:"Nessun commento",
-    addSuccess:"Transazione aggiunta", deleteSuccess:"Transazione eliminata",
-    saveError:"Salvataggio non riuscito", deleteError:"Eliminazione non riuscita",
-    now:"Adesso", period:"Periodo", all:"Tutti",
-    monthlyReport:"Rapporto mensile", quickEntry:"Inserimento rapido"
-  },
-  ru: {
-    income:"Доходы", expense:"Расходы", balance:"Баланс",
-    categories:"Категории", save:"Сохранить", cancel:"Отмена",
-    delete:"Удалить", search:"Поиск операций", comments:"Комментарии",
-    send:"Отправить", loading:"Загрузка...", noComments:"Нет комментариев",
-    addSuccess:"Операция добавлена", deleteSuccess:"Операция удалена",
-    saveError:"Ошибка сохранения", deleteError:"Ошибка удаления",
-    now:"Сейчас", period:"Период", all:"Все",
-    monthlyReport:"Месячный отчет", quickEntry:"Быстрый ввод"
-  },
-  tr: {
-    income:"Gelir", expense:"Gider", balance:"Bakiye",
-    categories:"Kategoriler", save:"Kaydet", cancel:"İptal",
-    delete:"Sil", search:"İşlem ara", comments:"Yorumlar",
-    send:"Gönder", loading:"Yükleniyor...", noComments:"Yorum yok",
-    addSuccess:"İşlem eklendi", deleteSuccess:"İşlem silindi",
-    saveError:"Kaydetme başarısız", deleteError:"Silme başarısız",
-    now:"Şimdi", period:"Dönem", all:"Tümü",
-    monthlyReport:"Aylık rapor", quickEntry:"Hızlı giriş"
-  },
-  nl: {
-    income:"Inkomsten", expense:"Uitgaven", balance:"Saldo",
-    categories:"Categorieën", save:"Opslaan", cancel:"Annuleren",
-    delete:"Verwijderen", search:"Transacties zoeken", comments:"Reacties",
-    send:"Verzenden", loading:"Laden...", noComments:"Geen reacties",
-    addSuccess:"Transactie toegevoegd", deleteSuccess:"Transactie verwijderd",
-    saveError:"Opslaan mislukt", deleteError:"Verwijderen mislukt",
-    now:"Nu", period:"Periode", all:"Alles",
-    monthlyReport:"Maandrapport", quickEntry:"Snelle invoer"
-  }
-};
-
-Object.assign(FIN_TRANSLATIONS, EXTRA_TRANSLATIONS);
-
-// Fungsi mengambil teks sesuai bahasa aktif.
-// Kalau terjemahan belum tersedia, gunakan bahasa Indonesia.
-function t(key) {
-  const lang = localStorage.getItem(LANGUAGE_KEY) || "id";
-  return FIN_TRANSLATIONS[lang]?.[key]
-    || FIN_TRANSLATIONS.id?.[key]
-    || key;
-}
-
-// Mengambil bahasa aktif.
-function getCurrentLanguage() {
-  const lang = localStorage.getItem(LANGUAGE_KEY) || "id";
-  return FIN_LANGUAGES[lang] ? lang : "id";
-}
-
-// Menyimpan pilihan bahasa.
-function saveLanguage(lang) {
-  if (!FIN_LANGUAGES[lang]) return false;
-
-  // Simpan dan jalankan sistem terjemahan language.js
-  if (window.FinLanguage) {
-    window.FinLanguage.setLanguage(lang);
-  } else {
-    localStorage.setItem(LANGUAGE_KEY, lang);
-  }
-
-  currentLanguage = lang;
-  document.documentElement.lang = lang;
-  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-
-  return true;
-}
-
-// ==========================================
-// BAGIAN 3/7 — PENGATURAN BAHASA & UTILITAS
-// ==========================================
-
-// Mengatur bahasa pada elemen HTML.
-function applyLanguage() {
-  const lang = getCurrentLanguage();
-
-  currentLanguage = lang;
-
-  document.documentElement.lang = lang;
-  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-
-  // Jalankan penerjemah language.js
-  if (window.FinLanguage) {
-    window.FinLanguage.applyLanguage();
-  }
-
-  // Jalankan terjemahan elemen yang memakai data-i18n
-  document.querySelectorAll("[data-i18n]").forEach(el => {
-    const key = el.dataset.i18n;
-    el.textContent = t(key);
-  });
-
-  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
-    const key = el.dataset.i18nPlaceholder;
-    el.placeholder = t(key);
-  });
-
-  document.querySelectorAll("[data-i18n-title]").forEach(el => {
-    const key = el.dataset.i18nTitle;
-    el.title = t(key);
-  });
-
-  const selector = $("#languageSelect");
-  if (selector) selector.value = lang;
-}
-
-// Menghubungkan pilihan bahasa.
-function initializeLanguageSelector() {
-  const selector = $("#languageSelect");
-  if (!selector) return;
-
-  selector.value = getCurrentLanguage();
-
-  selector.addEventListener("change", () => {
-    if (!saveLanguage(selector.value)) return;
-
-    applyLanguage();
-
-    if (typeof render === "function") {
-      render();
-    }
-
-    toast(
-      getCurrentLanguage() === "id"
-        ? "Bahasa berhasil diubah."
-        : "Language updated."
-    );
-  });
-}
-
-// Format nominal rupiah.
-function rupiah(value) {
-  const amount = Number(value) || 0;
-
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0
-  }).format(amount);
-}
-
-// Format angka biasa.
-function numberFormat(value) {
-  return new Intl.NumberFormat(
-    getCurrentLanguage()
-  ).format(Number(value) || 0);
-}
-
-// Tanggal hari ini dalam format YYYY-MM-DD.
-function todayISO() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-// Format tanggal sesuai bahasa.
-function formatDate(value) {
-  if (!value) return "-";
-
-  const date = new Date(value + "T00:00:00");
-
-  if (Number.isNaN(date.getTime())) return value;
-
-  return new Intl.DateTimeFormat(
-    getCurrentLanguage(),
-    {
-      day: "numeric",
-      month: "short",
-      year: "numeric"
-    }
-  ).format(date);
-}
-
-// Membersihkan teks agar aman dimasukkan ke HTML.
-function esc(value) {
+function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
-    "'": "&#39;"
+    "'": "&#039;"
   })[char]);
 }
 
-// Notifikasi sederhana.
-function toast(message) {
-  let box = $("#finToast");
+function money(value) {
+  const info = FIN_CURRENCY[currency] || FIN_CURRENCY.JPY;
 
-  if (!box) {
-    box = document.createElement("div");
-    box.id = "finToast";
-    box.setAttribute("role", "status");
-
-    Object.assign(box.style, {
-      position: "fixed",
-      bottom: "24px",
-      left: "50%",
-      transform: "translateX(-50%)",
-      zIndex: "99999",
-      padding: "12px 18px",
-      borderRadius: "12px",
-      background: "#222",
-      color: "#fff",
-      fontSize: "14px",
-      maxWidth: "90%",
-      textAlign: "center",
-      boxShadow: "0 5px 20px rgba(0,0,0,.25)"
-    });
-
-    document.body.appendChild(box);
-  }
-
-  box.textContent = message;
-  box.style.display = "block";
-
-  clearTimeout(box._timer);
-
-  box._timer = setTimeout(() => {
-    box.style.display = "none";
-  }, 2800);
+  return info.symbol + Number(value || 0).toLocaleString(
+    info.locale,
+    { maximumFractionDigits: info.digits }
+  );
 }
 
-// Membaca data JSON dari localStorage.
-function readJSON(key, fallback = []) {
+function todayISO() {
+  const date = new Date();
+
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0")
+  ].join("-");
+}
+
+function formatDate(value) {
+  if (!value) return "-";
+
+  const date = new Date(String(value).slice(0, 10) + "T00:00:00");
+
+  if (Number.isNaN(date.getTime())) return "-";
+
+  return date.toLocaleDateString(
+    currentLanguage === "id" ? "id-ID" : currentLanguage,
+    { day: "2-digit", month: "short", year: "numeric" }
+  );
+}
+
+function loadLocal(key, fallback = []) {
   try {
-    const value = localStorage.getItem(key);
-    return value ? JSON.parse(value) : fallback;
-  } catch (error) {
-    console.warn("Data JSON tidak valid:", key, error);
+    const value = JSON.parse(localStorage.getItem(key));
+    return value ?? fallback;
+  } catch {
     return fallback;
   }
 }
 
-// Membaca pengaturan hari siklus laporan.
-function getCycleDay() {
-  const value = Number(localStorage.getItem(CYCLE_KEY) || 1);
-
-  return Math.min(28, Math.max(1, value));
+function saveLocal(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
 }
 
-// Menentukan periode laporan.
-function getPeriod(date = new Date()) {
-  const cycleDay = getCycleDay();
-
-  let year = date.getFullYear();
-  let month = date.getMonth();
-
-  if (date.getDate() < cycleDay) {
-    month--;
-
-    if (month < 0) {
-      month = 11;
-      year--;
-    }
+function toast(message) {
+  const element = $("#toast");
+  if (!element) {
+    console.log(message);
+    return;
   }
 
-  const start = new Date(year, month, cycleDay);
-  const end = new Date(year, month + 1, cycleDay - 1);
+  element.textContent = message;
+  element.classList.add("show");
+
+  clearTimeout(window.finToastTimer);
+  window.finToastTimer = setTimeout(() => {
+    element.classList.remove("show");
+  }, 3000);
+}
+
+function setTheme(value) {
+  theme = value === "light" ? "light" : "dark";
+
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem(FIN_STORAGE.theme, theme);
+
+  const button = $("#themeToggle");
+  if (button) {
+    button.textContent = theme === "dark" ? "☼" : "☾";
+  }
+}
+
+function getTransactionDate(item) {
+  return String(
+    item.transaction_date ||
+    item.date ||
+    todayISO()
+  ).slice(0, 10);
+}
+
+function getTransactionType(item) {
+  return item.type === "income" ? "income" : "expense";
+}
+
+function getTransactionDescription(item) {
+  return item.description || item.category || "Transaksi";
+}
+
+function getTransactionAmount(item) {
+  return Number(item.amount || 0);
+}
+
+function getTransactionCategory(item) {
+  return item.category || "Lainnya";
+}
+
+/* ---------- PERIODE LAPORAN ---------- */
+
+function dateString(date) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0")
+  ].join("-");
+}
+
+function getPeriodBounds(offset = 0) {
+  const now = new Date();
+
+  if (cycleDay <= 1) {
+    const start = new Date(
+      now.getFullYear(),
+      now.getMonth() + offset,
+      1
+    );
+
+    const end = new Date(
+      start.getFullYear(),
+      start.getMonth() + 1,
+      0
+    );
+
+    return { start, end };
+  }
+
+  const currentStart = now.getDate() >= cycleDay
+    ? new Date(now.getFullYear(), now.getMonth(), cycleDay)
+    : new Date(now.getFullYear(), now.getMonth() - 1, cycleDay);
+
+  const start = new Date(
+    currentStart.getFullYear(),
+    currentStart.getMonth() + offset,
+    cycleDay
+  );
+
+  const end = new Date(
+    start.getFullYear(),
+    start.getMonth() + 1,
+    cycleDay - 1
+  );
 
   return { start, end };
 }
 
-// Memeriksa apakah transaksi masuk periode aktif.
-function dateInPeriod(value, period = getPeriod()) {
-  if (!value) return false;
+function getPeriodTransactions() {
+  const { start, end } = getPeriodBounds(periodOffset);
+  const from = dateString(start);
+  const to = dateString(end);
 
-  const date = new Date(value + "T00:00:00");
-
-  if (Number.isNaN(date.getTime())) return false;
-
-  return date >= period.start && date <= period.end;
+  return transactions.filter(item => {
+    const date = getTransactionDate(item);
+    return date >= from && date <= to;
+  });
 }
 
-// Judul periode laporan.
-function periodLabel(period = getPeriod()) {
-  const start = new Intl.DateTimeFormat(
-    getCurrentLanguage(),
-    { day: "numeric", month: "short" }
-  ).format(period.start);
+function calculateTransactions(items) {
+  let income = 0;
+  let expense = 0;
+  let incomeCount = 0;
+  let expenseCount = 0;
 
-  const end = new Intl.DateTimeFormat(
-    getCurrentLanguage(),
-    { day: "numeric", month: "short", year: "numeric" }
-  ).format(period.end);
+  items.forEach(item => {
+    const amount = getTransactionAmount(item);
 
-  return `${start} – ${end}`;
-}
-
-// Mengambil nominal dari teks transaksi, misalnya:
-// "mkn 25 rb", "Makan 25000", "Bensin 1,5jt".
-function parseAmount(value) {
-  if (typeof value === "number") {
-    if (!Number.isFinite(value) || value === 0) return null;
-
-    return {
-      amount: Math.abs(value),
-      type: "expense"
-    };
-  }
-
-  const text = String(value || "").toLowerCase();
-
-  // Ambil bagian angka beserta satuannya saja dari kalimat.
-  const match = text.match(
-    /-?\d[\d.,]*\s*(?:juta|jt|ribu|rb|k)?/i
-  );
-
-  if (!match) return null;
-
-  let amountText = match[0]
-    .replace(/\s/g, "")
-    .replace(/^-/g, "");
-
-  let multiplier = 1;
-
-  if (/juta|jt$/i.test(amountText)) {
-    multiplier = 1000000;
-    amountText = amountText.replace(/juta|jt$/i, "");
-  } else if (/ribu|rb|k$/i.test(amountText)) {
-    multiplier = 1000;
-    amountText = amountText.replace(/ribu|rb|k$/i, "");
-  }
-
-  // Tangani format desimal dan pemisah ribuan.
-  if (amountText.includes(",") && amountText.includes(".")) {
-    if (amountText.lastIndexOf(",") > amountText.lastIndexOf(".")) {
-      amountText = amountText.replace(/\./g, "").replace(",", ".");
+    if (getTransactionType(item) === "income") {
+      income += amount;
+      incomeCount++;
     } else {
-      amountText = amountText.replace(/,/g, "");
+      expense += amount;
+      expenseCount++;
     }
-  } else if (amountText.includes(",")) {
-    amountText = amountText.replace(",", ".");
-  }
-
-  const amount = Number(amountText) * multiplier;
-
-  if (!Number.isFinite(amount) || amount <= 0) return null;
+  });
 
   return {
-    amount: Math.round(amount),
-    type: "expense"
+    income,
+    expense,
+    balance: income - expense,
+    incomeCount,
+    expenseCount
   };
 }
 
-// ==========================================
-// BAGIAN 4/7 — DETEKSI TRANSAKSI & KATEGORI
-// ==========================================
+/* ---------- DETEKSI TRANSAKSI CEPAT ---------- */
 
-// Mendeteksi jenis transaksi dari kalimat.
-function detectTransactionType(text) {
-  const value = String(text || "").toLowerCase();
+function parseAmount(text) {
+  const match = String(text).match(
+    /(?:rp\.?|¥|\$)?\s*(\d+(?:[.,]\d+)?)\s*(juta|jt|ribu|rb|k)?/i
+  );
 
-  const incomeWords = [
-    "gaji", "bonus", "untung", "pemasukan",
-    "income", "salary", "bonus", "profit",
-    "pendapatan", "hasil jual", "uang masuk",
-    "freelance", "refund", "dikembalikan"
-  ];
+  if (!match) return 0;
 
-  const expenseWords = [
-    "beli", "bayar", "makan", "belanja",
-    "pengeluaran", "expense", "spend",
-    "purchase", "payment", "tagihan",
-    "ongkir", "transport", "bensin",
-    "sewa", "obat", "listrik"
-  ];
+  let amount = Number(match[1].replace(",", "."));
+  const unit = (match[2] || "").toLowerCase();
 
-  if (incomeWords.some(word => value.includes(word))) {
-    return "income";
+  if (unit === "juta" || unit === "jt") {
+    amount *= 1000000;
+  } else if (unit === "ribu" || unit === "rb" || unit === "k") {
+    amount *= 1000;
   }
 
-  if (expenseWords.some(word => value.includes(word))) {
-    return "expense";
-  }
-
-  return "expense";
+  return Math.round(amount);
 }
 
-// Mendeteksi kategori transaksi.
-function detectCategory(text, type = "expense") {
-  const value = String(text || "").toLowerCase();
+function detectTransactionType(text) {
+  const value = text.toLowerCase();
 
-  const rules = [
-    {
-      category: "Makanan",
-      words: [
-        "makan", "minum", "restoran", "restaurant",
-        "food", "drink", "coffee", "kopi",
-        "ランチ", "食事", "コーヒー"
-      ]
-    },
-    {
-      category: "Transportasi",
-      words: [
-        "bensin", "bbm", "transport", "ojek",
-        "taxi", "grab", "gojek", "kereta",
-        "bus", "toll", "parkir", "gasoline",
-        "交通", "電車", "バス", "ガソリン"
-      ]
-    },
-    {
-      category: "Belanja",
-      words: [
-        "belanja", "baju", "sepatu", "shopping",
-        "clothes", "shoes", "market", "supermarket",
-        "買い物", "服", "靴"
-      ]
-    },
-    {
-      category: "Tempat Tinggal",
-      words: [
-        "sewa", "kontrakan", "kos", "rent",
-        "housing", "apartment", "rumah",
-        "家賃", "アパート"
-      ]
-    },
-    {
-      category: "Tagihan",
-      words: [
-        "listrik", "air", "internet", "wifi",
-        "pulsa", "tagihan", "bill", "electricity",
-        "電気", "水道", "請求"
-      ]
-    },
-    {
-      category: "Kesehatan",
-      words: [
-        "dokter", "rumah sakit", "obat",
-        "health", "hospital", "medicine",
-        "薬", "病院"
-      ]
-    },
-    {
-      category: "Pendidikan",
-      words: [
-        "sekolah", "kuliah", "buku", "kursus",
-        "education", "school", "university",
-        "学校", "大学"
-      ]
-    },
-    {
-      category: "Hiburan",
-      words: [
-        "bioskop", "game", "liburan",
-        "entertainment", "movie", "cinema",
-        "映画", "ゲーム"
-      ]
-    },
-    {
-      category: "Gaji",
-      words: [
-        "gaji", "salary", "wage", "payroll",
-        "給料", "給与"
-      ]
-    },
-    {
-      category: "Usaha",
-      words: [
-        "usaha", "bisnis", "jualan",
-        "business", "sales", "revenue",
-        "事業", "売上"
-      ]
-    }
+  const incomeWords = [
+    "gaji", "salary", "bonus", "pendapatan",
+    "pemasukan", "jualan", "hasil usaha",
+    "income", "給与", "給料", "売上"
   ];
 
-  for (const rule of rules) {
-    if (rule.words.some(word => value.includes(word))) {
-      return rule.category;
+  return incomeWords.some(word => value.includes(word))
+    ? "income"
+    : "expense";
+}
+
+function detectTransactionCategory(text, type) {
+  const value = text.toLowerCase();
+
+  const rules = [
+    ["Makanan", [
+      "makan", "minum", "restoran", "food",
+      "ラーメン", "弁当"
+    ]],
+    ["Transportasi", [
+      "bensin", "bbm", "kereta", "bus",
+      "transport", "taxi", "ガソリン"
+    ]],
+    ["Belanja", [
+      "belanja", "supermarket", "shopping",
+      "toko", "コンビニ"
+    ]],
+    ["Tempat Tinggal", [
+      "sewa", "kontrakan", "rumah",
+      "apartemen", "家賃"
+    ]],
+    ["Tagihan", [
+      "listrik", "air", "internet",
+      "telepon", "tagihan", "電気"
+    ]],
+    ["Kesehatan", [
+      "obat", "dokter", "rumah sakit",
+      "kesehatan", "病院"
+    ]],
+    ["Pendidikan", [
+      "sekolah", "kuliah", "kursus", "pendidikan"
+    ]],
+    ["Hiburan", [
+      "game", "bioskop", "liburan", "hiburan"
+    ]],
+    ["Gaji", [
+      "gaji", "salary", "bonus", "給与"
+    ]],
+    ["Usaha", [
+      "usaha", "bisnis", "jualan", "sales", "売上"
+    ]]
+  ];
+
+  for (const [category, words] of rules) {
+    if (words.some(word => value.includes(word))) {
+      return category;
     }
   }
 
   return type === "income" ? "Gaji" : "Lainnya";
 }
 
-// Membaca teks transaksi yang diketik pengguna.
 function parseQuickTransaction(text) {
-  const value = String(text || "").trim();
+  const amount = parseAmount(text);
 
-  if (!value) return null;
+  if (!amount || amount <= 0) return null;
 
-  const parsed = parseAmount(value);
+  const type = detectTransactionType(text);
+  const category = detectTransactionCategory(text, type);
 
-  if (!parsed) return null;
-
-  const type = detectTransactionType(value);
-  const category = detectCategory(value, type);
-
-  // Hilangkan nominal dari deskripsi.
-  const description = value
+  const description = String(text)
     .replace(/rp\.?\s*/gi, "")
-    .replace(/-?\d[\d.,]*\s*(?:juta|jt|ribu|rb|k)?/gi, "")
+    .replace(/[¥$]\s*/g, "")
+    .replace(/\d+(?:[.,]\d+)?\s*(?:juta|jt|ribu|rb|k)?/gi, "")
     .replace(/\s+/g, " ")
     .trim();
 
   return {
-    description: description || (
-      type === "income" ? "Pemasukan" : "Pengeluaran"
-    ),
-    amount: parsed.amount,
+    description: description || category,
+    amount,
     type,
     category,
     date: todayISO(),
+    transaction_date: todayISO(),
     note: ""
   };
 }
 
-// Membuat pilihan bahasa jika elemen belum tersedia.
-function createLanguageSelector() {
-  let selector = $("#languageSelect");
+/* ---------- HUBUNGAN DENGAN DATABASE ---------- */
 
-  if (selector) {
-    selector.value = getCurrentLanguage();
-    return selector;
+async function loadTransactions() {
+  if (!window.FinDB ||
+      typeof window.FinDB.getTransactions !== "function") {
+    throw new Error(
+      "Fungsi getTransactions() tidak ditemukan di database.js."
+    );
   }
 
-  const host =
-    $("#settings") ||
-    $("#settingsPanel") ||
-    $("#profileButton")?.parentElement ||
-    $(".topbar") ||
-    $("header");
+  const result = await window.FinDB.getTransactions();
 
-  if (!host) return null;
+  transactions = Array.isArray(result) ? result : [];
 
-  const wrapper = document.createElement("label");
-
-  wrapper.id = "languageControl";
-  wrapper.style.display = "inline-flex";
-  wrapper.style.alignItems = "center";
-  wrapper.style.gap = "8px";
-  wrapper.style.margin = "8px 0";
-
-  const label = document.createElement("span");
-  label.textContent = "🌐";
-
-  selector = document.createElement("select");
-  selector.id = "languageSelect";
-  selector.setAttribute("aria-label", "Pilih bahasa");
-
-  Object.entries(FIN_LANGUAGES).forEach(([code, name]) => {
-    const option = document.createElement("option");
-    option.value = code;
-    option.textContent = name;
-    selector.appendChild(option);
-  });
-
-  selector.value = getCurrentLanguage();
-
-  wrapper.append(label, selector);
-  host.appendChild(wrapper);
-
-  selector.addEventListener("change", () => {
-    saveLanguage(selector.value);
-    applyLanguage();
-
-    if (typeof render === "function") {
-      render();
-    }
-
-    toast("Bahasa berhasil diubah.");
-  });
-
-  return selector;
+  return transactions;
 }
 
-// Menjalankan pengaturan bahasa.
-function initializeMultilingual() {
-  createLanguageSelector();
-  applyLanguage();
-}
+async function saveTransactionToDatabase(data) {
+  if (!window.FinDB ||
+      typeof window.FinDB.addTransaction !== "function") {
+    throw new Error(
+      "Fungsi addTransaction() tidak ditemukan di database.js."
+    );
+  }
 
-// Fungsi untuk mengambil teks kategori sesuai bahasa.
-function categoryLabel(category) {
-  const translations = {
-    "Makanan": {
-      en: "Food", ja: "食事", zh: "餐饮", ko: "식비",
-      ms: "Makanan", th: "อาหาร", vi: "Ăn uống",
-      fil: "Pagkain", hi: "भोजन", bn: "খাবার",
-      de: "Essen", fr: "Alimentation", es: "Comida",
-      pt: "Alimentação", it: "Cibo", ru: "Еда",
-      tr: "Yemek", nl: "Eten", ar: "الطعام"
-    },
-    "Transportasi": {
-      en: "Transport", ja: "交通", zh: "交通",
-      ko: "교통", ms: "Pengangkutan", th: "การเดินทาง",
-      vi: "Di chuyển", fil: "Transportasyon",
-      hi: "परिवहन", bn: "পরিবহন", de: "Transport",
-      fr: "Transport", es: "Transporte", pt: "Transporte",
-      it: "Trasporti", ru: "Транспорт", tr: "Ulaşım",
-      nl: "Vervoer", ar: "المواصلات"
-    },
-    "Belanja": {
-      en: "Shopping", ja: "買い物", zh: "购物",
-      ko: "쇼핑", ms: "Membeli-belah", th: "ช้อปปิ้ง",
-      vi: "Mua sắm", fil: "Pamimili", hi: "खरीदारी",
-      bn: "কেনাকাটা", de: "Einkaufen", fr: "Achats",
-      es: "Compras", pt: "Compras", it: "Acquisti",
-      ru: "Покупки", tr: "Alışveriş", nl: "Winkelen",
-      ar: "التسوق"
-    }
+  const payload = {
+    description: data.description,
+    amount: Number(data.amount),
+    type: data.type,
+    category: data.category,
+    transaction_date: data.transaction_date || data.date || todayISO(),
+    note: data.note || ""
   };
 
-  const lang = getCurrentLanguage();
-
-  return translations[category]?.[lang] || category;
+  return await window.FinDB.addTransaction(payload);
 }
 
-// ==========================================
-// BAGIAN 5/7 — TRANSAKSI & RINGKASAN KEUANGAN
-// ==========================================
-
-// Data transaksi aplikasi.
-let transactions = [];
-let transactionFilter = "all";
-let transactionSearch = "";
-
-// Periode yang sedang ditampilkan.
-let currentPeriod = new Date();
-
-// Mengambil transaksi dari database.
-async function loadTransactions() {
-  try {
-    transactions = await window.FinDB.getTransactions();
-
-    if (!Array.isArray(transactions)) {
-      transactions = [];
-    }
-
-    return transactions;
-  } catch (error) {
-    console.error("Gagal memuat transaksi:", error);
-    toast("Gagal memuat transaksi.");
-    return [];
-  }
-}
-
-// Menambahkan transaksi dari input cepat.
 async function addQuick(text) {
-  const item = parseQuickTransaction(text);
+  const transaction = parseQuickTransaction(text);
 
-  if (!item) {
-    toast("Masukkan keterangan dan nominal transaksi.");
+  if (!transaction) {
+    toast("Nominal transaksi belum terbaca.");
     return false;
   }
 
   try {
-    await window.FinDB.addTransaction(item);
+    await saveTransactionToDatabase(transaction);
     await loadTransactions();
 
-    if (typeof render === "function") {
-      render();
+    if (typeof renderDashboard === "function") {
+      renderDashboard();
     }
 
-    toast(t("addSuccess"));
+    if (typeof renderTransactionHistory === "function") {
+      renderTransactionHistory();
+    }
+
+    toast("Transaksi berhasil disimpan.");
     return true;
   } catch (error) {
-    console.error("Gagal menambahkan transaksi:", error);
-    toast(t("saveError"));
+    console.error("Gagal menyimpan transaksi:", error);
+    toast("Gagal menyimpan transaksi: " + (error.message || "Periksa koneksi."));
     return false;
   }
 }
+/* =====================================================
+   BAGIAN 2/6 — DASHBOARD, GRAFIK, RIWAYAT
+   ===================================================== */
 
-// Mengambil transaksi dalam periode tertentu.
-function getPeriodTransactions() {
-  const period = getPeriod(currentPeriod);
+function renderPeriod() {
+  const { start, end } = getPeriodBounds(periodOffset);
 
-  return transactions.filter(item =>
-    dateInPeriod(item.date, period)
-  );
-}
-
-// Menghitung total pemasukan dan pengeluaran.
-
-// Ringkasan periode dengan saldo berjalan.
-function calculateSummary(items = getPeriodTransactions()) {
-  const income = items
-    .filter(item => item.type === "income")
-    .reduce((total, item) =>
-      total + Number(item.amount || 0), 0
-    );
-
-  const expense = items
-    .filter(item => item.type === "expense")
-    .reduce((total, item) =>
-      total + Number(item.amount || 0), 0
-    );
-
-  // Saldo membawa sisa uang dari seluruh periode sebelumnya.
-  const period = getPeriod(currentPeriod);
-
-  const allTransactionsUntilPeriodEnd = transactions.filter(item => {
-    if (!item.date) return false;
-
-    return item.date <= todayISODate(period.end);
+  const title = start.toLocaleDateString("id-ID", {
+    month: "long",
+    year: "numeric"
   });
 
-  const balance = allTransactionsUntilPeriodEnd.reduce(
-    (total, item) => {
-      const amount = Number(item.amount || 0);
+  if ($("#periodTitle")) {
+    $("#periodTitle").textContent = title;
+  }
 
-      return total + (
-        item.type === "income" ? amount : -amount
-      );
-    },
-    0
+  if ($("#periodRange")) {
+    $("#periodRange").textContent =
+      formatDate(dateString(start)) + " – " +
+      formatDate(dateString(end));
+  }
+}
+
+function renderSummary() {
+  const current = calculateTransactions(getPeriodTransactions());
+  const all = calculateTransactions(transactions);
+
+  if ($("#totalIncome")) {
+    $("#totalIncome").textContent = money(current.income);
+  }
+
+  if ($("#totalExpense")) {
+    $("#totalExpense").textContent = money(current.expense);
+  }
+
+  if ($("#periodBalance")) {
+    $("#periodBalance").textContent = money(current.balance);
+  }
+
+  if ($("#totalBalance")) {
+    $("#totalBalance").textContent = money(all.balance);
+  }
+
+  if ($("#incomeCount")) {
+    $("#incomeCount").textContent =
+      current.incomeCount + " transaksi";
+  }
+
+  if ($("#expenseCount")) {
+    $("#expenseCount").textContent =
+      current.expenseCount + " transaksi";
+  }
+}
+
+function renderCategoryChart() {
+  const element = $("#categoryChart");
+  const legend = $("#categoryLegend");
+
+  if (!element || !legend) return;
+
+  const expenses = getPeriodTransactions().filter(
+    item => getTransactionType(item) === "expense"
   );
 
-  return { income, expense, balance };
-}
-
-// Format tanggal untuk batas akhir periode.
-function todayISODate(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-// Memperbarui angka ringkasan dashboard.
-function renderSummary() {
-  const summary = calculateSummary();
-
-  const incomeElement = $("[data-summary-income]") || $("#totalIncome");
-  const expenseElement = $("[data-summary-expense]") || $("#totalExpense");
-  const balanceElement = $("[data-summary-balance]") || $("#totalBalance");
-
-  if (incomeElement) incomeElement.textContent = rupiah(summary.income);
-  if (expenseElement) expenseElement.textContent = rupiah(summary.expense);
-  if (balanceElement) balanceElement.textContent = rupiah(summary.balance);
-
-  const periodTitle = $("#periodTitle");
-  const periodRange = $("#periodRange");
-
-  if (periodTitle) {
-    periodTitle.textContent = t("monthlyReport");
-  }
-
-  if (periodRange) {
-    periodRange.textContent = periodLabel(getPeriod(currentPeriod));
-  }
-
-  return summary;
-}
-
-// Menghitung total berdasarkan kategori.
-function calculateCategoryTotals(items = getPeriodTransactions()) {
   const totals = {};
 
-  items
-    .filter(item => item.type === "expense")
-    .forEach(item => {
-      const category = item.category || "Lainnya";
+  expenses.forEach(item => {
+    const category = getTransactionCategory(item);
+    totals[category] = (totals[category] || 0) +
+      getTransactionAmount(item);
+  });
 
-      totals[category] =
-        (totals[category] || 0) + Number(item.amount || 0);
-    });
-
-  return totals;
-}
-
-// Membuat data transaksi yang sudah difilter.
-// Menampilkan seluruh riwayat transaksi.
-function getFilteredTransactions() {
-  let result = [...transactions];
-
-  if (transactionFilter !== "all") {
-    result = result.filter(item =>
-      item.type === transactionFilter
-    );
-  }
-
-  if (transactionSearch) {
-    const keyword = transactionSearch.toLowerCase();
-
-    result = result.filter(item => {
-      const text = [
-        item.description,
-        item.category,
-        item.note,
-        item.amount
-      ].join(" ").toLowerCase();
-
-      return text.includes(keyword);
-    });
-  }
-
-  return result.sort((a, b) =>
-    String(b.date || "").localeCompare(String(a.date || ""))
-  );
-}
-// Menghapus transaksi.
-async function deleteTransaction(id) {
-  if (!id) return false;
-
-  const confirmed = window.confirm(
-    getCurrentLanguage() === "id"
-      ? "Yakin ingin menghapus transaksi ini?"
-      : "Are you sure you want to delete this transaction?"
-  );
-
-  if (!confirmed) return false;
-
-  try {
-    await window.FinDB.deleteTransaction(id);
-    await loadTransactions();
-
-    if (typeof render === "function") {
-      render();
-    }
-
-    toast(t("deleteSuccess"));
-    return true;
-  } catch (error) {
-    console.error("Gagal menghapus transaksi:", error);
-    toast(t("deleteError"));
-    return false;
-  }
-}
-
-// Memilih periode sebelumnya.
-function previousPeriod() {
-  currentPeriod = new Date(
-    currentPeriod.getFullYear(),
-    currentPeriod.getMonth() - 1,
-    1
-  );
-
-  if (typeof render === "function") render();
-}
-
-// Memilih periode berikutnya.
-function nextPeriod() {
-  currentPeriod = new Date(
-    currentPeriod.getFullYear(),
-    currentPeriod.getMonth() + 1,
-    1
-  );
-
-  if (typeof render === "function") render();
-}
-
-// Kembali ke periode saat ini.
-function goToCurrentPeriod() {
-  currentPeriod = new Date();
-
-  if (typeof render === "function") render();
-}
-
-// ==========================================
-// BAGIAN 6/7 — GRAFIK & TAMPILAN DASHBOARD
-// ==========================================
-
-// Warna kategori.
-const CATEGORY_COLORS = [
-  "#8b5cf6", "#06b6d4", "#f59e0b",
-  "#10b981", "#ef4444", "#ec4899",
-  "#6366f1", "#84cc16", "#f97316"
-];
-
-// Grafik donat kategori pengeluaran.
-function renderDonut() {
-  const canvas = $("#categoryDonut") || $("#categoryChart");
-  const totalElement = $("#donutTotal") || $("#categoryTotal");
-
-  if (!canvas) return;
-
-  const totals = calculateCategoryTotals();
   const entries = Object.entries(totals)
     .sort((a, b) => b[1] - a[1]);
 
   const total = entries.reduce((sum, item) => sum + item[1], 0);
 
-  if (totalElement) totalElement.textContent = rupiah(total);
+  if ($("#categoryTotal")) {
+    $("#categoryTotal").textContent = money(total);
+  }
 
-  if (canvas.tagName === "CANVAS") {
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+  if (!total) {
+    element.style.background =
+      "conic-gradient(var(--surface-3) 0 100%)";
 
-    const width = canvas.width;
-    const height = canvas.height;
-    const centerX = width / 2;
-    const centerY = height / 2;
-    const radius = Math.min(width, height) * 0.42;
-
-    ctx.clearRect(0, 0, width, height);
-
-    if (!total) {
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-      ctx.strokeStyle = "#888888";
-      ctx.lineWidth = 24;
-      ctx.stroke();
-      return;
-    }
-
-    let angle = -Math.PI / 2;
-
-    entries.forEach(([category, amount], index) => {
-      const slice = (amount / total) * Math.PI * 2;
-
-      ctx.beginPath();
-      ctx.arc(
-        centerX, centerY, radius,
-        angle, angle + slice
-      );
-
-      ctx.strokeStyle =
-        CATEGORY_COLORS[index % CATEGORY_COLORS.length];
-
-      ctx.lineWidth = 24;
-      ctx.stroke();
-
-      angle += slice;
-    });
+    legend.innerHTML =
+      '<p class="muted">Belum ada pengeluaran pada periode ini.</p>';
 
     return;
   }
 
-  if (total === 0) {
-    canvas.style.background = "conic-gradient(#888888 0deg 360deg)";
-  } else {
-    let angle = 0;
+  let accumulated = 0;
 
-    const gradients = entries.map(([category, amount], index) => {
-      const start = angle;
-      angle += (amount / total) * 360;
+  const segments = entries.map(([category, amount], index) => {
+    const start = accumulated;
+    accumulated += amount / total * 100;
 
-      return `${CATEGORY_COLORS[index % CATEGORY_COLORS.length]} ${start}deg ${angle}deg`;
-    });
+    return `${FIN_COLORS[index % FIN_COLORS.length]} ${start}% ${accumulated}%`;
+  });
 
-    canvas.style.background =
-      `conic-gradient(${gradients.join(",")})`;
-  }
+  element.style.background =
+    `conic-gradient(${segments.join(",")})`;
 
-  const legend = $("#categoryLegend");
-
-  if (legend) {
-    legend.innerHTML = entries.map(([category, amount], index) => {
-      const percent = total ? Math.round(amount / total * 100) : 0;
-
-      return `
-        <div class="category-legend-item">
-          <span class="category-dot"
-            style="background:${CATEGORY_COLORS[index % CATEGORY_COLORS.length]}">
-          </span>
-          <span>${esc(categoryLabel(category))}</span>
-          <strong>${percent}%</strong>
-          <small>${rupiah(amount)}</small>
-        </div>
-      `;
-    }).join("") || `<p>${esc(t("noComments"))}</p>`;
-  }
+  legend.innerHTML = entries.map(([category, amount], index) => `
+    <div class="legend-item">
+      <span class="legend-color"
+        style="background:${FIN_COLORS[index % FIN_COLORS.length]}"></span>
+      <span>${escapeHTML(category)} · ${money(amount)}</span>
+    </div>
+  `).join("");
 }
 
-// Grafik tren enam bulan.
-function renderTrend() {
-  const container = $("#trendChart");
-  if (!container) return;
+function renderTrendChart() {
+  const element = $("#trendChart");
+  if (!element) return;
 
-  const months = [];
+  const now = new Date();
+  const periods = [];
 
   for (let i = 5; i >= 0; i--) {
+    const offset = periodOffset - i;
     const date = new Date(
-      currentPeriod.getFullYear(),
-      currentPeriod.getMonth() - i,
+      now.getFullYear(),
+      now.getMonth() + offset,
       1
     );
 
-    const year = date.getFullYear();
-    const month = date.getMonth();
+    const bounds = getPeriodBounds(offset);
 
     const items = transactions.filter(item => {
-      const d = new Date(item.date + "T00:00:00");
-
-      return d.getFullYear() === year &&
-        d.getMonth() === month;
+      const value = getTransactionDate(item);
+      return value >= dateString(bounds.start) &&
+        value <= dateString(bounds.end);
     });
 
-    const summary = calculateSummary(items);
+    const summary = calculateTransactions(items);
 
-    months.push({
-      label: new Intl.DateTimeFormat(
-        getCurrentLanguage(),
-        { month: "short" }
-      ).format(date),
+    periods.push({
+      label: date.toLocaleDateString("id-ID", {
+        month: "short"
+      }),
       income: summary.income,
       expense: summary.expense
     });
@@ -1438,710 +571,1129 @@ function renderTrend() {
 
   const maximum = Math.max(
     1,
-    ...months.map(item => Math.max(item.income, item.expense))
+    ...periods.map(item => Math.max(item.income, item.expense))
   );
 
-  container.innerHTML = months.map(item => {
-    const incomeHeight = item.income / maximum * 100;
-    const expenseHeight = item.expense / maximum * 100;
+  element.innerHTML = periods.map(item => {
+    const incomeHeight = Math.max(3, item.income / maximum * 130);
+    const expenseHeight = Math.max(3, item.expense / maximum * 130);
 
     return `
-      <div class="trend-month">
+      <div class="trend-column">
         <div class="trend-bars">
           <div class="trend-bar income"
-            style="height:${incomeHeight}%"
-            title="${esc(t("income"))}: ${rupiah(item.income)}">
-          </div>
+            style="height:${incomeHeight}px"
+            title="Masuk: ${money(item.income)}"></div>
           <div class="trend-bar expense"
-            style="height:${expenseHeight}%"
-            title="${esc(t("expense"))}: ${rupiah(item.expense)}">
-          </div>
+            style="height:${expenseHeight}px"
+            title="Keluar: ${money(item.expense)}"></div>
         </div>
-        <span>${esc(item.label)}</span>
+        <small>${escapeHTML(item.label)}</small>
       </div>
     `;
   }).join("");
 }
 
-// Daftar transaksi.
-function renderHistory() {
-  const container = $("#transactionList");
-  if (!container) return;
+function transactionHTML(item) {
+  const type = getTransactionType(item);
+  const description = getTransactionDescription(item);
+  const amount = getTransactionAmount(item);
+  const category = getTransactionCategory(item);
 
-  const items = getFilteredTransactions();
-
-  if (!items.length) {
-    container.innerHTML = `
-      <div class="empty-state">
-        <div>📭</div>
-        <p>${getCurrentLanguage() === "id"
-          ? "Belum ada transaksi pada periode ini."
-          : "No transactions in this period."}</p>
+  return `
+    <article class="transaction-item">
+      <div class="transaction-icon">
+        ${type === "income" ? "↗" : "↘"}
       </div>
-    `;
-    return;
-  }
-
-  container.innerHTML = items.map(item => {
-    const income = item.type === "income";
-
-    return `
-      <article class="transaction-item">
-        <div class="transaction-icon">
-          ${income ? "💰" : "💸"}
-        </div>
-
-        <div class="transaction-info">
-          <strong>${esc(item.description || "Transaksi")}</strong>
-          <span>
-            ${esc(categoryLabel(item.category || "Lainnya"))}
-            · ${esc(formatDate(item.date))}
-          </span>
-          ${item.note ? `<small>${esc(item.note)}</small>` : ""}
-        </div>
-
-        <div class="transaction-amount ${income ? "income" : "expense"}">
-          ${income ? "+" : "-"}${rupiah(item.amount)}
-        </div>
-
-        <div class="transaction-actions">
-          <button type="button"
-            data-comment="${esc(item.id)}"
-            aria-label="Komentar">💬</button>
-
-          <button type="button"
-            data-delete="${esc(item.id)}"
-            aria-label="${esc(t("delete"))}">🗑️</button>
-        </div>
-      </article>
-    `;
-  }).join("");
+      <div class="transaction-info">
+        <b>${escapeHTML(description)}</b>
+        <small>
+          ${escapeHTML(category)} · ${formatDate(getTransactionDate(item))}
+        </small>
+      </div>
+      <div class="transaction-amount ${type}">
+        ${type === "income" ? "+" : "−"}${money(amount)}
+      </div>
+    </article>
+  `;
 }
 
-// Render semua bagian dashboard.
-function render() {
-  renderSummary();
-  renderDonut();
-  renderTrend();
-  renderHistory();
-  renderProfessionalReport();
+function renderRecentTransactions() {
+  const element = $("#recentTransactions");
+  const empty = $("#recentEmpty");
 
-  const categoryPeriod = $("#categoryPeriod");
-
-  if (categoryPeriod) {
-    categoryPeriod.textContent = periodLabel(getPeriod(currentPeriod));
-  }
-}
-
-// ==========================================
-// BAGIAN 7/7 — EVENT & INISIALISASI APLIKASI
-// ==========================================
-
-// Event listener aman: tidak error jika elemen tidak ditemukan.
-function on(selector, event, callback) {
-  const element = $(selector);
   if (!element) return;
 
-  element.addEventListener(event, callback);
-}
+  const items = [...getPeriodTransactions()]
+    .sort((a, b) =>
+      getTransactionDate(b).localeCompare(getTransactionDate(a))
+    )
+    .slice(0, 6);
 
-// Event listener untuk banyak elemen.
-function onAll(selector, event, callback) {
-  document.querySelectorAll(selector).forEach(element => {
-    element.addEventListener(event, callback);
-  });
-}
+  element.innerHTML = items.map(transactionHTML).join("");
 
-// Mengatur tema.
-function setTheme(selectedTheme) {
-  const selected = selectedTheme ||
-    localStorage.getItem(THEME_KEY) ||
-    "dark";
-
-  theme = selected;
-  document.documentElement.dataset.theme = selected;
-  localStorage.setItem(THEME_KEY, selected);
-
-  const button = $("#themeToggle");
-
-  if (button) {
-    button.textContent = selected === "dark" ? "☀️" : "🌙";
+  if (empty) {
+    empty.hidden = items.length > 0;
   }
 }
 
-// Memuat aktivitas transaksi.
-async function loadTransactionActivity() {
-  try {
-    if (!window.FinDB.getTransactionLogs) return;
+function renderTransactionHistory() {
+  const element = $("#transactionList");
+  const empty = $("#transactionEmpty");
 
-    const logs = await window.FinDB.getTransactionLogs();
-    const container = $("#activityList");
-    const empty = $("#activityEmpty");
+  if (!element) return;
 
-    if (!container) return;
-
-    if (!Array.isArray(logs) || logs.length === 0) {
-      container.innerHTML = "";
-      if (empty) empty.style.display = "block";
-      return;
-    }
-
-    if (empty) empty.style.display = "none";
-
-    container.innerHTML = logs.map(log => `
-      <div class="activity-item">
-        <span>📝</span>
-        <div>
-          <strong>${esc(log.action || "Aktivitas")}</strong>
-          <small>${esc(log.created_at || "")}</small>
-        </div>
-      </div>
-    `).join("");
-
-  } catch (error) {
-    console.warn("Aktivitas belum dapat dimuat:", error);
-  }
-}
-
-// Membuka dialog komentar transaksi.
-async function openTransactionComments(id) {
-  try {
-    const comments = await window.FinDB.getTransactionComments(id);
-
-    let dialog = $("#commentDialog");
-
-    if (!dialog) {
-      dialog = document.createElement("dialog");
-      dialog.id = "commentDialog";
-
-      dialog.innerHTML = `
-        <form method="dialog">
-          <h3>Komentar transaksi</h3>
-          <div id="commentItems"></div>
-          <textarea id="commentInput"
-            placeholder="Tulis komentar..."
-            required></textarea>
-          <button type="button" id="sendComment">Kirim</button>
-          <button type="submit">Tutup</button>
-        </form>
-      `;
-
-      document.body.appendChild(dialog);
-    }
-
-    const list = $("#commentItems");
-
-    if (list) {
-      list.innerHTML = (comments || []).map(comment => `
-        <p>${esc(comment.comment || comment.content || "")}</p>
-      `).join("") || "<p>Belum ada komentar.</p>";
-    }
-
-    const sendButton = $("#sendComment");
-
-    if (sendButton) {
-      sendButton.onclick = async () => {
-        const input = $("#commentInput");
-        const value = input?.value.trim();
-
-        if (!value) return;
-
-        try {
-          await window.FinDB.addTransactionComment(id, value);
-
-          if (input) input.value = "";
-
-          await openTransactionComments(id);
-          toast("Komentar berhasil dikirim.");
-        } catch (error) {
-          console.error(error);
-          toast("Komentar gagal dikirim.");
-        }
-      };
-    }
-
-    if (!dialog.open) dialog.showModal();
-
-  } catch (error) {
-    console.error("Gagal membuka komentar:", error);
-    toast("Komentar tidak dapat dimuat.");
-  }
-}
-
-// Input transaksi cepat.
-on("#quickForm", "submit", async event => {
-  event.preventDefault();
-
-  const input = $("#quickInput");
-  if (!input) return;
-
-  const success = await addQuick(input.value);
-
-  if (success) input.value = "";
-});
-
-// Pencarian transaksi.
-const searchInput = $("#searchTransactions") ||
-  $("#transactionSearch");
-
-if (searchInput) {
-  searchInput.addEventListener("input", event => {
-    transactionSearch = event.target.value.trim().toLowerCase();
-    renderHistory();
-  });
-}
-
-// Filter pemasukan dan pengeluaran.
-onAll(".filter, .filter-button", "click", event => {
-  const button = event.currentTarget;
-
-  transactionFilter =
-    button.dataset.filter ||
-    button.dataset.type ||
-    "all";
-
-  document.querySelectorAll(".filter, .filter-button")
-    .forEach(item => item.classList.remove("active"));
-
-  button.classList.add("active");
-
-  renderHistory();
-});
-// Tombol contoh input cepat.
-onAll("[data-value]", "click", event => {
-  const input = $("#quickInput");
-  if (!input) return;
-
-  input.value = event.currentTarget.dataset.value || "";
-  input.focus();
-});
-
-// Tema.
-on("#themeToggle", "click", () => {
-  const current =
-    document.documentElement.dataset.theme || "dark";
-
-  setTheme(current === "dark" ? "light" : "dark");
-});
-
-// Navigasi periode.
-on("#previousPeriod", "click", previousPeriod);
-on("#prevPeriod", "click", previousPeriod);
-
-on("#nextPeriod", "click", nextPeriod);
-on("#nextPeriodButton", "click", nextPeriod);
-
-on("#currentPeriod", "click", goToCurrentPeriod);
-
-// Hapus transaksi dan buka komentar.
-on("#transactionList", "click", async event => {
-  const deleteButton = event.target.closest("[data-delete]");
-  const commentButton = event.target.closest("[data-comment]");
-
-  if (deleteButton) {
-    await deleteTransaction(deleteButton.dataset.delete);
-  }
-
-  if (commentButton) {
-    await openTransactionComments(commentButton.dataset.comment);
-  }
-});
-
-// Pengaturan siklus laporan.
-on("#cycleButton", "click", () => {
-  const dialog = $("#cycleDialog");
-  const input = $("#cycleDay");
-
-  if (!dialog) return;
-
-  if (input) input.value = String(getCycleDay());
-
-  dialog.showModal();
-});
-
-on("#saveCycle", "click", () => {
-  const input = $("#cycleDay");
-  if (!input) return;
-
-  const value = Math.min(28, Math.max(1, Number(input.value) || 1));
-
-  localStorage.setItem(CYCLE_KEY, String(value));
-
-  const dialog = $("#cycleDialog");
-  if (dialog) dialog.close();
-
-  render();
-  toast("Periode laporan berhasil diperbarui.");
-});
-
-// Ekspor CSV.
-
-on("#exportButton", "click", () => {
-  const dialog = $("#reportDialog");
-
-  if (!dialog) return;
-
-  renderProfessionalReport();
-
-  if (!dialog.open) {
-    dialog.showModal();
-  }
-});
-
-
-  const headers = [
-    "Tanggal", "Deskripsi", "Jenis",
-    "Kategori", "Nominal", "Catatan"
-  ];
-
-  const rows = items.map(item => [
-    item.date,
-    item.description,
-    item.type,
-    item.category,
-    item.amount,
-    item.note || ""
-  ]);
-
-  const csv = [headers, ...rows]
-    .map(row => row.map(value =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`
-    ).join(","))
-    .join("\n");
-
-  const blob = new Blob(
-    ["\uFEFF" + csv],
-    { type: "text/csv;charset=utf-8;" }
-  );
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = "laporan-keuangan.csv";
-  link.click();
-
-  URL.revokeObjectURL(url);
-});
-
-// Profil.
-on("#profileButton", "click", () => {
-  const panel = $("#profilePanel");
-
-  if (panel) {
-    panel.hidden = !panel.hidden;
-  }
-});
-
-// Logout.
-on("#logoutButton", "click", async () => {
-  const confirmed = confirm("Yakin ingin keluar?");
-
-  if (!confirmed) return;
-
-  try {
-    await window.FinAuth.logout();
-  } catch (error) {
-    console.error("Logout gagal:", error);
-  }
-
-  window.location.replace("login.html");
-});
-// ==========================================
-// LAPORAN KEUANGAN PROFESIONAL
-// ==========================================
-
-function renderProfessionalReport() {
-  const period = getPeriod(currentPeriod);
-
-  // Semua transaksi pada periode yang dipilih.
-  const items = getPeriodTransactions().slice().sort((a, b) =>
-    String(a.date || "").localeCompare(String(b.date || ""))
-  );
-
-  const incomeItems = items.filter(item => item.type === "income");
-  const expenseItems = items.filter(item => item.type === "expense");
-
-  const income = incomeItems.reduce(
-    (sum, item) => sum + Number(item.amount || 0), 0
-  );
-
-  const expense = expenseItems.reduce(
-    (sum, item) => sum + Number(item.amount || 0), 0
-  );
-
-  // Saldo awal dihitung dari transaksi sebelum periode ini.
-  const openingBalance = transactions
+  const items = [...transactions]
     .filter(item => {
-      if (!item.date) return false;
-      return new Date(item.date + "T00:00:00") < period.start;
+      const typeMatches =
+        activeFilter === "all" ||
+        getTransactionType(item) === activeFilter;
+
+      const searchable = [
+        getTransactionDescription(item),
+        getTransactionCategory(item),
+        item.note || ""
+      ].join(" ").toLowerCase();
+
+      return typeMatches &&
+        searchable.includes(searchText.toLowerCase());
     })
-    .reduce((sum, item) => {
-      const amount = Number(item.amount || 0);
-      return sum + (item.type === "income" ? amount : -amount);
-    }, 0);
+    .sort((a, b) =>
+      getTransactionDate(b).localeCompare(getTransactionDate(a))
+    );
 
-  const closingBalance = openingBalance + income - expense;
+  element.innerHTML = items.map(transactionHTML).join("");
 
-  setText("#reportPeriodLabel", periodLabel(period));
-  setText("#reportIncomeTotal", rupiah(income));
-  setText("#reportExpenseTotal", rupiah(expense));
-  setText("#reportTransactionCount", `${items.length} transaksi`);
-
-  // Kartu ringkasan laporan.
-  setHTML("#reportMetrics", `
-    <div class="report-metric">
-      <div class="report-metric-label">Saldo Awal</div>
-      <div class="report-metric-value">${rupiah(openingBalance)}</div>
-    </div>
-
-    <div class="report-metric">
-      <div class="report-metric-label">Total Pemasukan</div>
-      <div class="report-metric-value income-text">${rupiah(income)}</div>
-    </div>
-
-    <div class="report-metric">
-      <div class="report-metric-label">Total Pengeluaran</div>
-      <div class="report-metric-value expense-text">${rupiah(expense)}</div>
-    </div>
-
-    <div class="report-metric">
-      <div class="report-metric-label">Saldo Akhir</div>
-      <div class="report-metric-value">${rupiah(closingBalance)}</div>
-    </div>
-  `);
-
-  // Grafik perbandingan.
-  const maximum = Math.max(income, expense, 1);
-
-  setHTML("#reportComparisonBars", `
-    <div class="report-bar-item">
-      <div class="report-bar-heading">
-        <span class="income-text">Pemasukan</span>
-        <strong>${rupiah(income)}</strong>
-      </div>
-      <div class="report-bar-track">
-        <div class="report-bar-fill income"
-          style="width:${income / maximum * 100}%"></div>
-      </div>
-    </div>
-
-    <div class="report-bar-item">
-      <div class="report-bar-heading">
-        <span class="expense-text">Pengeluaran</span>
-        <strong>${rupiah(expense)}</strong>
-      </div>
-      <div class="report-bar-track">
-        <div class="report-bar-fill expense"
-          style="width:${expense / maximum * 100}%"></div>
-      </div>
-    </div>
-  `);
-
-  // Membuat baris tabel transaksi.
-  function createRows(list) {
-    if (!list.length) {
-      return `<tr><td colspan="6" class="report-empty-row">
-        Belum ada transaksi pada periode ini.
-      </td></tr>`;
-    }
-
-    return list.map((item, index) => `
-      <tr>
-        <td>${index + 1}</td>
-        <td>${esc(formatDate(item.date))}</td>
-        <td>${esc(item.description || "Transaksi")}</td>
-        <td>${esc(categoryLabel(item.category || "Lainnya"))}</td>
-        <td>${esc(item.note || "-")}</td>
-        <td class="number-cell">${rupiah(item.amount)}</td>
-      </tr>
-    `).join("");
+  if (empty) {
+    empty.hidden = items.length > 0;
   }
-
-  setHTML("#reportIncomeRows", createRows(incomeItems));
-  setHTML("#reportExpenseRows", createRows(expenseItems));
-
-  const difference = income - expense;
-
-  setHTML("#reportFinalNote", `
-    <strong>Kesimpulan Periode</strong><br>
-    Total pemasukan: <strong class="income-text">${rupiah(income)}</strong><br>
-    Total pengeluaran: <strong class="expense-text">${rupiah(expense)}</strong><br>
-    Selisih pemasukan dan pengeluaran:
-    <strong>${rupiah(difference)}</strong><br>
-    Saldo akhir setelah memperhitungkan saldo awal:
-    <strong>${rupiah(closingBalance)}</strong>
-  `);
 }
 
-// Cetak laporan atau simpan sebagai PDF.
-on("#printReportButton", "click", () => {
-  window.print();
-});
+function renderDashboard() {
+  renderPeriod();
+  renderSummary();
+  renderCategoryChart();
+  renderTrendChart();
+  renderRecentTransactions();
+}
 
-// Ekspor seluruh transaksi periode ke CSV.
-on("#exportReportCsvButton", "click", () => {
-  const items = getPeriodTransactions().slice().sort((a, b) =>
-    String(a.date || "").localeCompare(String(b.date || ""))
+/* AKHIR BAGIAN 2/6 */
+/* =====================================================
+   BAGIAN 3/6 — ANGGARAN, PENGINGAT, CATATAN
+   ===================================================== */
+
+/* ---------- ANGGARAN ---------- */
+
+function getBudgets() {
+  return loadLocal(FIN_STORAGE.budgets, []);
+}
+
+function renderBudgets() {
+  const element = $("#budgetList");
+  if (!element) return;
+
+  const budgets = getBudgets();
+  const expenses = getPeriodTransactions().filter(
+    item => getTransactionType(item) === "expense"
   );
 
-  if (!items.length) {
-    toast("Tidak ada transaksi pada periode ini.");
+  if (!budgets.length) {
+    element.innerHTML =
+      '<div class="empty-state">Belum ada anggaran. Tambahkan anggaran pertama lo.</div>';
     return;
   }
 
-  const headers = [
-    "No",
-    "Tanggal",
-    "Keterangan",
-    "Jenis",
-    "Kategori",
-    "Catatan",
-    "Nominal"
+  element.innerHTML = budgets.map((budget, index) => {
+    const used = expenses
+      .filter(item =>
+        getTransactionCategory(item).toLowerCase() ===
+        String(budget.category).toLowerCase()
+      )
+      .reduce((sum, item) => sum + getTransactionAmount(item), 0);
+
+    const limit = Number(budget.amount) || 0;
+    const percent = limit > 0
+      ? Math.min(100, used / limit * 100)
+      : 0;
+
+    const status = percent >= 100
+      ? "danger"
+      : percent >= 80
+        ? "warning"
+        : "";
+
+    const message = percent >= 100
+      ? "Anggaran terlampaui!"
+      : percent >= 80
+        ? "Hampir mencapai batas anggaran."
+        : "Pengeluaran masih terkendali.";
+
+    return `
+      <div class="stack-item">
+        <div style="flex:1;min-width:0">
+          <b>${escapeHTML(budget.category)}</b>
+          <small>${money(used)} dari ${money(limit)}</small>
+          <div class="progress-track">
+            <div class="progress-fill ${status}"
+              style="width:${percent}%"></div>
+          </div>
+          <small>${Math.round(percent)}% · ${message}</small>
+        </div>
+        <button type="button" data-delete-budget="${index}"
+          aria-label="Hapus anggaran">Hapus</button>
+      </div>
+    `;
+  }).join("");
+}
+
+function addBudget(category, amount) {
+  category = String(category || "").trim();
+  amount = Number(amount);
+
+  if (!category || !Number.isFinite(amount) || amount <= 0) {
+    toast("Kategori dan nominal anggaran harus diisi.");
+    return false;
+  }
+
+  const budgets = getBudgets();
+
+  const existing = budgets.find(item =>
+    item.category.toLowerCase() === category.toLowerCase()
+  );
+
+  if (existing) {
+    existing.amount = amount;
+  } else {
+    budgets.push({ category, amount });
+  }
+
+  saveLocal(FIN_STORAGE.budgets, budgets);
+  renderBudgets();
+  toast("Anggaran berhasil disimpan.");
+
+  return true;
+}
+
+function deleteBudget(index) {
+  const budgets = getBudgets();
+
+  if (index < 0 || index >= budgets.length) return;
+
+  budgets.splice(index, 1);
+  saveLocal(FIN_STORAGE.budgets, budgets);
+  renderBudgets();
+
+  toast("Anggaran dihapus.");
+}
+
+/* ---------- PENGINGAT TAGIHAN ---------- */
+
+function getReminders() {
+  return loadLocal(FIN_STORAGE.reminders, []);
+}
+
+function renderReminders() {
+  const element = $("#reminderList");
+  if (!element) return;
+
+  const reminders = getReminders()
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+  if (!reminders.length) {
+    element.innerHTML =
+      '<div class="empty-state">Belum ada pengingat tagihan.</div>';
+    return;
+  }
+
+  const today = todayISO();
+
+  element.innerHTML = reminders.map((item, index) => {
+    const overdue = item.date < today;
+
+    return `
+      <div class="stack-item">
+        <div>
+          <b>${escapeHTML(item.name)}</b>
+          <small>${formatDate(item.date)}</small>
+          <small>${money(item.amount || 0)}</small>
+          ${overdue
+            ? '<small style="color:var(--red)">Sudah melewati tanggal</small>'
+            : ""}
+        </div>
+        <button type="button" data-delete-reminder="${index}">
+          Hapus
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+function addReminder(name, amount, date) {
+  name = String(name || "").trim();
+  amount = Number(amount) || 0;
+
+  if (!name || !date) {
+    toast("Nama tagihan dan tanggal wajib diisi.");
+    return false;
+  }
+
+  const reminders = getReminders();
+
+  reminders.push({
+    id: crypto.randomUUID
+      ? crypto.randomUUID()
+      : String(Date.now()),
+    name,
+    amount,
+    date
+  });
+
+  saveLocal(FIN_STORAGE.reminders, reminders);
+  renderReminders();
+
+  toast("Pengingat tagihan berhasil ditambahkan.");
+
+  return true;
+}
+
+function deleteReminder(index) {
+  const reminders = getReminders();
+
+  if (index < 0 || index >= reminders.length) return;
+
+  reminders.splice(index, 1);
+  saveLocal(FIN_STORAGE.reminders, reminders);
+  renderReminders();
+
+  toast("Pengingat dihapus.");
+}
+
+/* ---------- CATATAN KEUANGAN ---------- */
+
+function getNotes() {
+  return loadLocal(FIN_STORAGE.notes, []);
+}
+
+function renderNotes() {
+  const element = $("#noteList");
+  if (!element) return;
+
+  const notes = getNotes();
+
+  if (!notes.length) {
+    element.innerHTML =
+      '<div class="empty-state">Belum ada catatan keuangan.</div>';
+    return;
+  }
+
+  element.innerHTML = notes.map((note, index) => `
+    <article class="stack-item">
+      <div style="flex:1;min-width:0">
+        <b>${escapeHTML(note.title)}</b>
+        <small>${escapeHTML(note.body)}</small>
+        <small>${formatDate(note.date)}</small>
+        ${note.photo
+          ? `<small><a href="${escapeHTML(note.photo)}" target="_blank" rel="noopener">Lihat foto bukti</a></small>`
+          : ""}
+      </div>
+      <button type="button" data-delete-note="${index}">
+        Hapus
+      </button>
+    </article>
+  `).join("");
+}
+
+function addNote(title, body, photo = "") {
+  title = String(title || "").trim();
+  body = String(body || "").trim();
+
+  if (!title || !body) {
+    toast("Judul dan isi catatan wajib diisi.");
+    return false;
+  }
+
+  const notes = getNotes();
+
+  notes.unshift({
+    id: crypto.randomUUID
+      ? crypto.randomUUID()
+      : String(Date.now()),
+    title,
+    body,
+    photo,
+    date: todayISO()
+  });
+
+  saveLocal(FIN_STORAGE.notes, notes);
+  renderNotes();
+
+  toast("Catatan berhasil disimpan.");
+
+  return true;
+}
+
+function deleteNote(index) {
+  const notes = getNotes();
+
+  if (index < 0 || index >= notes.length) return;
+
+  notes.splice(index, 1);
+  saveLocal(FIN_STORAGE.notes, notes);
+  renderNotes();
+
+  toast("Catatan dihapus.");
+}
+
+/* ---------- AKHIR BAGIAN 3/6 ---------- */
+/* =====================================================
+   BAGIAN 4/6 — LAPORAN DAN EKSPOR
+   ===================================================== */
+
+function getReportData(offset = periodOffset) {
+  const period = getPeriodBounds(offset);
+  const items = getPeriodTransactions(offset);
+
+  const income = items.filter(
+    item => getTransactionType(item) === "income"
+  );
+
+  const expenses = items.filter(
+    item => getTransactionType(item) === "expense"
+  );
+
+  const totalIncome = income.reduce(
+    (sum, item) => sum + getTransactionAmount(item), 0
+  );
+
+  const totalExpense = expenses.reduce(
+    (sum, item) => sum + getTransactionAmount(item), 0
+  );
+
+  const previousItems = getPeriodTransactions(offset + 1);
+
+  const previousIncome = previousItems
+    .filter(item => getTransactionType(item) === "income")
+    .reduce((sum, item) => sum + getTransactionAmount(item), 0);
+
+  const previousExpense = previousItems
+    .filter(item => getTransactionType(item) === "expense")
+    .reduce((sum, item) => sum + getTransactionAmount(item), 0);
+
+  const previousNet = previousIncome - previousExpense;
+
+  return {
+    start: period.start,
+    end: period.end,
+    items,
+    income,
+    expenses,
+    totalIncome,
+    totalExpense,
+    net: totalIncome - totalExpense,
+    previousNet,
+    comparison: (totalIncome - totalExpense) - previousNet
+  };
+}
+
+function reportTransactionRow(item) {
+  return `
+    <tr>
+      <td>${formatDate(getTransactionDate(item))}</td>
+      <td>${escapeHTML(getTransactionDescription(item))}</td>
+      <td>${escapeHTML(getTransactionCategory(item))}</td>
+      <td>${money(getTransactionAmount(item))}</td>
+    </tr>
+  `;
+}
+
+function renderReport() {
+  const element = $("#reportContent");
+  if (!element) return;
+
+  const report = getReportData();
+
+  const incomeRows = report.income.length
+    ? report.income.map(reportTransactionRow).join("")
+    : '<tr><td colspan="4">Belum ada pemasukan.</td></tr>';
+
+  const expenseRows = report.expenses.length
+    ? report.expenses.map(reportTransactionRow).join("")
+    : '<tr><td colspan="4">Belum ada pengeluaran.</td></tr>';
+
+  const comparisonLabel = report.comparison > 0
+    ? "Naik"
+    : report.comparison < 0
+      ? "Turun"
+      : "Tidak berubah";
+
+  element.innerHTML = `
+    <section class="report-summary">
+      <h3>Laporan ${formatDate(dateString(report.start))} – ${formatDate(dateString(report.end))}</h3>
+
+      <div class="summary-grid">
+        <div class="summary-card">
+          <small>Total pemasukan</small>
+          <strong>${money(report.totalIncome)}</strong>
+        </div>
+        <div class="summary-card">
+          <small>Total pengeluaran</small>
+          <strong>${money(report.totalExpense)}</strong>
+        </div>
+        <div class="summary-card">
+          <small>Selisih periode</small>
+          <strong>${money(report.net)}</strong>
+        </div>
+        <div class="summary-card">
+          <small>Perbandingan periode sebelumnya</small>
+          <strong>${comparisonLabel} ${money(Math.abs(report.comparison))}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="report-section">
+      <h3>Rincian pemasukan</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Keterangan</th>
+              <th>Kategori</th>
+              <th>Nominal</th>
+            </tr>
+          </thead>
+          <tbody>${incomeRows}</tbody>
+          <tfoot>
+            <tr>
+              <th colspan="3">Total pemasukan</th>
+              <th>${money(report.totalIncome)}</th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section class="report-section">
+      <h3>Rincian pengeluaran</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Keterangan</th>
+              <th>Kategori</th>
+              <th>Nominal</th>
+            </tr>
+          </thead>
+          <tbody>${expenseRows}</tbody>
+          <tfoot>
+            <tr>
+              <th colspan="3">Total pengeluaran</th>
+              <th>${money(report.totalExpense)}</th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  `;
+}
+
+function csvEscape(value) {
+  const text = String(value ?? "");
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function exportReportCSV() {
+  const report = getReportData();
+
+  const rows = [
+    ["Jenis", "Tanggal", "Keterangan", "Kategori", "Nominal"],
+    ...report.items.map(item => [
+      getTransactionType(item) === "income"
+        ? "Pemasukan"
+        : "Pengeluaran",
+      getTransactionDate(item),
+      getTransactionDescription(item),
+      getTransactionCategory(item),
+      getTransactionAmount(item)
+    ])
   ];
 
-  const rows = items.map((item, index) => [
-    index + 1,
-    item.date || "",
-    item.description || "",
-    item.type === "income" ? "Pemasukan" : "Pengeluaran",
-    item.category || "Lainnya",
-    item.note || "",
-    Number(item.amount || 0)
-  ]);
+  rows.push([]);
+  rows.push(["Total pemasukan", "", "", "", report.totalIncome]);
+  rows.push(["Total pengeluaran", "", "", "", report.totalExpense]);
+  rows.push(["Selisih periode", "", "", "", report.net]);
 
-  const csv = [headers, ...rows]
-    .map(row => row.map(value =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`
-    ).join(","))
-    .join("\n");
+  const csv = "\uFEFF" + rows
+    .map(row => row.map(csvEscape).join(","))
+    .join("\r\n");
 
-  const blob = new Blob(
-    ["\uFEFF" + csv],
-    { type: "text/csv;charset=utf-8;" }
-  );
+  const blob = new Blob([csv], {
+    type: "text/csv;charset=utf-8;"
+  });
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = "laporan-keuangan-" +
-    todayISO() + ".csv";
+  link.download = "fin-management-laporan-" +
+    dateString(report.start) + ".csv";
 
+  document.body.appendChild(link);
   link.click();
+  link.remove();
+
   URL.revokeObjectURL(url);
 
   toast("Laporan CSV berhasil dibuat.");
-});
-// Inisialisasi dashboard.
-
-async function initializeDashboard() {
-  try {
-    // Siapkan bahasa dan tema lebih dahulu.
-    initializeMultilingual();
-    setTheme();
-
-    // Tampilkan identitas dari sesi login tanpa menunggu database.
-    const user =
-      window.FIN_CURRENT_USER ||
-      window.FinDB?.getCurrentUser?.();
-
-    const greeting = $("#userGreeting");
-
-    if (greeting) {
-      greeting.textContent =
-        user?.user_metadata?.full_name ||
-        user?.email ||
-        "Pengguna";
-    }
-
-    // Periksa modul database dan autentikasi.
-    if (!window.FinDB || !window.FinAuth) {
-      throw new Error(
-        "Modul autentikasi atau database tidak ditemukan."
-      );
-    }
-
-    // Inisialisasi database.
-    await window.FinDB.initialize();
-
-    // Perbarui identitas setelah database siap.
-    const dbUser = window.FinDB.getCurrentUser?.();
-
-    if (greeting && dbUser) {
-      greeting.textContent =
-        dbUser.user_metadata?.full_name ||
-        dbUser.email ||
-        greeting.textContent;
-    }
-
-    // Muat transaksi dan aktivitas.
-    await loadTransactions();
-    await loadTransactionActivity();
-
-    // Render dashboard.
-    render();
-
-  } catch (error) {
-    console.error("Inisialisasi dashboard gagal:", error);
-    toast("Dashboard gagal dimuat. Periksa koneksi dan database.");
-  }
 }
 
+/* ---------- AKHIR BAGIAN 4/6 ---------- */
+/* =====================================================
+   BAGIAN 5/6 — SCAN STRUK MULTIBAHASA
+   ===================================================== */
 
+function setOCRStatus(message) {
+  const status = $("#ocrStatus");
+  if (status) status.textContent = message;
+}
 
-// Periksa login sebelum membuka dashboard.
-if (window.FinAuth) {
+function openReceiptScanner() {
+  const input = $("#receiptImage");
 
-  checkDashboardAccess()
-    .then(async authorized => {
-      if (!authorized) return;
+  if (!input) {
+    toast("Input foto struk tidak ditemukan.");
+    return;
+  }
 
-      document.documentElement.style.visibility = "visible";
+  input.click();
+}
 
-      await initializeDashboard();
-    })
-    .catch(error => {
-      console.error("Akses dashboard gagal:", error);
-      document.documentElement.style.visibility = "visible";
+async function scanReceipt(file) {
+  if (!file || !file.type.startsWith("image/")) {
+    toast("Pilih file gambar struk yang valid.");
+    return;
+  }
+
+  if (!window.Tesseract) {
+    toast("Mesin OCR belum tersedia. Periksa koneksi internet.");
+    return;
+  }
+
+  ocrImage = file;
+
+  const preview = $("#receiptPreview");
+
+  if (preview) {
+    preview.src = URL.createObjectURL(file);
+    preview.hidden = false;
+  }
+
+  setOCRStatus("Membaca struk... Mohon tunggu.");
+
+  try {
+    const result = await Tesseract.recognize(file, "jpn+eng", {
+      logger: message => {
+        if (message.status === "recognizing text") {
+          const percent = Math.round(
+            (message.progress || 0) * 100
+          );
+
+          setOCRStatus("Sedang membaca struk: " + percent + "%");
+        }
+      }
     });
 
-} else {
-  console.error("FinAuth tidak tersedia. Periksa pemuatan auth.js.");
-  document.documentElement.style.visibility = "visible";
+    const text = result.data.text || "";
+
+    if (!text.trim()) {
+      setOCRStatus("Teks tidak terbaca. Coba foto lebih jelas.");
+      return;
+    }
+
+    const amount = extractReceiptTotal(text);
+    const date = extractReceiptDate(text);
+    const merchant = extractReceiptMerchant(text);
+
+    const merchantInput = $("#receiptMerchant");
+    const dateInput = $("#receiptDate");
+    const amountInput = $("#receiptAmount");
+    const textInput = $("#receiptText");
+
+    if (merchantInput) merchantInput.value = merchant;
+    if (dateInput) dateInput.value = date;
+    if (amountInput && amount !== null) {
+      amountInput.value = amount;
+    }
+    if (textInput) textInput.value = text;
+
+    setOCRStatus(
+      "Pembacaan selesai. Periksa dan koreksi hasil sebelum menyimpan."
+    );
+
+  } catch (error) {
+    console.error("OCR error:", error);
+    setOCRStatus("Gagal membaca struk. Coba gambar lain.");
+  }
 }
-// ==========================================
-// NAVIGASI DIALOG LAPORAN DAN AKTIVITAS
-// ==========================================
 
-// Tutup laporan.
-on("#closeReportDialog", "click", () => {
-  $("#reportDialog")?.close();
-});
+function extractReceiptTotal(text) {
+  const lines = text.split(/\r?\n/).map(line => line.trim());
 
-// Buka aktivitas transaksi.
-on("#activityButton", "click", () => {
-  const dialog = $("#activityDialog");
+  const patterns = [
+    /(?:合計|総計|お会計|今回のお買上|お支払額|total|grand total|amount due)[^\d¥￥]*[¥￥]?\s*([\d,]+(?:\.\d{1,2})?)/i,
+    /[¥￥]\s*([\d,]+)/
+  ];
 
-  if (dialog && !dialog.open) {
-    dialog.showModal();
+  for (const line of lines) {
+    for (const pattern of patterns) {
+      const match = line.match(pattern);
+
+      if (match) {
+        const value = Number(match[1].replace(/,/g, ""));
+
+        if (Number.isFinite(value) && value > 0) {
+          return value;
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
+function extractReceiptDate(text) {
+  const patterns = [
+    /(\d{4})[年/.-](\d{1,2})[月/.-](\d{1,2})日?/,
+    /(\d{4})(\d{2})(\d{2})/
+  ];
+
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+
+    if (match) {
+      const year = match[1];
+      const month = String(match[2]).padStart(2, "0");
+      const day = String(match[3]).padStart(2, "0");
+
+      return `${year}-${month}-${day}`;
+    }
+  }
+
+  return todayISO();
+}
+
+function extractReceiptMerchant(text) {
+  const lines = text.split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line.length > 1);
+
+  return lines[0] || "";
+}
+
+function saveReceiptAsTransaction() {
+  const description =
+    $("#receiptMerchant")?.value.trim() || "Pembelian dari struk";
+
+  const amount = Number($("#receiptAmount")?.value || 0);
+  const date = $("#receiptDate")?.value || todayISO();
+  const note = $("#receiptText")?.value || "";
+
+  if (!amount || amount <= 0) {
+    toast("Nominal struk belum terbaca. Periksa nominalnya.");
+    return;
+  }
+
+  const selectedCurrency =
+    $("#receiptCurrency")?.value || currency;
+
+  if (selectedCurrency !== currency) {
+    toast(
+      "Mata uang struk berbeda. Ubah mata uang atau konversi nominal secara manual sebelum menyimpan."
+    );
+    return;
+  }
+
+  saveTransactionToDatabase({
+    description,
+    amount,
+    type: "expense",
+    category: detectTransactionCategory(description),
+    transaction_date: date,
+    note: note
+  }).then(async () => {
+    await loadTransactions();
+
+    if (typeof renderDashboard === "function") {
+      renderDashboard();
+    }
+
+    if (typeof renderTransactionHistory === "function") {
+      renderTransactionHistory();
+    }
+
+    toast("Transaksi dari struk berhasil disimpan.");
+    setOCRStatus("Transaksi berhasil disimpan.");
+
+  }).catch(error => {
+    console.error("Gagal menyimpan transaksi struk:", error);
+    toast("Gagal menyimpan transaksi: " + error.message);
+  });
+}
+
+/* ---------- AKHIR BAGIAN 5/6 ---------- */
+/* =====================================================
+   BAGIAN 6/6 — EVENT, NAVIGASI, DAN INISIALISASI
+   ===================================================== */
+
+/* ---------- NAVIGASI HALAMAN ---------- */
+
+function showView(viewName) {
+  $$(".view-section").forEach(section => {
+    section.hidden = section.id !== viewName;
+  });
+
+  $$(".nav-item, [data-view]").forEach(button => {
+    const target = button.dataset.view;
+    if (target) {
+      button.classList.toggle("active", target === viewName);
+    }
+  });
+
+  const renderers = {
+    dashboard: renderDashboard,
+    transactions: renderTransactionHistory,
+    budgets: renderBudgets,
+    reports: renderReport,
+    reminders: renderReminders,
+    notes: renderNotes
+  };
+
+  if (renderers[viewName]) renderers[viewName]();
+
+  const menu = $("#sidebar");
+  if (menu) menu.classList.remove("open");
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ---------- EVENT DELEGATION ---------- */
+
+document.addEventListener("click", event => {
+  const viewButton = event.target.closest("[data-view]");
+
+  if (viewButton) {
+    event.preventDefault();
+    showView(viewButton.dataset.view);
+    return;
+  }
+
+  const deleteBudgetButton =
+    event.target.closest("[data-delete-budget]");
+
+  if (deleteBudgetButton) {
+    deleteBudget(Number(deleteBudgetButton.dataset.deleteBudget));
+    return;
+  }
+
+  const deleteReminderButton =
+    event.target.closest("[data-delete-reminder]");
+
+  if (deleteReminderButton) {
+    deleteReminder(Number(deleteReminderButton.dataset.deleteReminder));
+    return;
+  }
+
+  const deleteNoteButton =
+    event.target.closest("[data-delete-note]");
+
+  if (deleteNoteButton) {
+    deleteNote(Number(deleteNoteButton.dataset.deleteNote));
+    return;
   }
 });
 
-// Tutup aktivitas transaksi.
-on("#closeActivityDialog", "click", () => {
-  $("#activityDialog")?.close();
-});
+/* ---------- TRANSAKSI CEPAT ---------- */
 
-// Tutup dialog jika pengguna menekan area luar.
-["reportDialog", "activityDialog"].forEach(id => {
-  const dialog = $("#" + id);
+const quickForm = $("#quickForm");
 
-  if (!dialog) return;
+if (quickForm) {
+  quickForm.addEventListener("submit", async event => {
+    event.preventDefault();
 
-  dialog.addEventListener("click", event => {
-    if (event.target === dialog) {
-      dialog.close();
+    const input = $("#quickInput");
+    if (!input || !input.value.trim()) return;
+
+    const success = await addQuick(input.value);
+
+    if (success) input.value = "";
+  });
+}
+
+/* ---------- PENCARIAN DAN FILTER ---------- */
+
+const searchInput =
+  $("#searchTransactions") || $("#transactionSearch");
+
+if (searchInput) {
+  searchInput.addEventListener("input", event => {
+    searchText = event.target.value.trim().toLowerCase();
+    renderTransactionHistory();
+  });
+}
+
+const filterSelect = $("#transactionFilter");
+
+if (filterSelect) {
+  filterSelect.addEventListener("change", event => {
+    activeFilter = event.target.value || "all";
+    renderTransactionHistory();
+  });
+}
+
+/* ---------- PERIODE LAPORAN ---------- */
+
+const previousPeriod = $("#periodPrev");
+const nextPeriod = $("#periodNext");
+
+if (previousPeriod) {
+  previousPeriod.addEventListener("click", () => {
+    periodOffset += 1;
+    renderDashboard();
+    renderReport();
+  });
+}
+
+if (nextPeriod) {
+  nextPeriod.addEventListener("click", () => {
+    if (periodOffset > 0) {
+      periodOffset -= 1;
+      renderDashboard();
+      renderReport();
     }
   });
-});
+}
+
+/* ---------- TEMA ---------- */
+
+const themeButton = $("#themeToggle");
+
+if (themeButton) {
+  themeButton.addEventListener("click", () => {
+    setTheme(theme === "dark" ? "light" : "dark");
+  });
+}
+
+/* ---------- ANGGARAN ---------- */
+
+const budgetForm = $("#budgetForm");
+
+if (budgetForm) {
+  budgetForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    const category = $("#budgetCategory")?.value;
+    const amount = $("#budgetAmount")?.value;
+
+    if (addBudget(category, amount)) {
+      budgetForm.reset();
+    }
+  });
+}
+
+/* ---------- PENGINGAT ---------- */
+
+const reminderForm = $("#reminderForm");
+
+if (reminderForm) {
+  reminderForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    const name = $("#reminderName")?.value;
+    const amount = $("#reminderAmount")?.value;
+    const date = $("#reminderDate")?.value;
+
+    if (addReminder(name, amount, date)) {
+      reminderForm.reset();
+    }
+  });
+}
+
+/* ---------- CATATAN ---------- */
+
+const noteForm = $("#noteForm");
+
+if (noteForm) {
+  noteForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    const title = $("#noteTitle")?.value;
+    const body = $("#noteBody")?.value;
+
+    if (addNote(title, body)) {
+      noteForm.reset();
+    }
+  });
+}
+
+/* ---------- SCAN STRUK ---------- */
+
+const receiptInput = $("#receiptImage");
+
+if (receiptInput) {
+  receiptInput.addEventListener("change", event => {
+    const file = event.target.files?.[0];
+
+    if (file) scanReceipt(file);
+  });
+}
+
+const scanButton = $("#scanReceiptButton");
+
+if (scanButton) {
+  scanButton.addEventListener("click", openReceiptScanner);
+}
+
+const saveReceiptButton = $("#saveReceiptButton");
+
+if (saveReceiptButton) {
+  saveReceiptButton.addEventListener(
+    "click",
+    saveReceiptAsTransaction
+  );
+}
+
+/* ---------- EKSPOR LAPORAN ---------- */
+
+const csvButton = $("#exportCSV");
+
+if (csvButton) {
+  csvButton.addEventListener("click", exportReportCSV);
+}
+
+/* ---------- SIKLUS LAPORAN ---------- */
+
+const cycleInput = $("#cycleDay");
+
+if (cycleInput) {
+  cycleInput.value = cycleDay;
+
+  cycleInput.addEventListener("change", event => {
+    const value = Math.min(
+      28,
+      Math.max(1, Number(event.target.value) || 1)
+    );
+
+    cycleDay = value;
+    localStorage.setItem(FIN_STORAGE.cycle, String(value));
+
+    renderDashboard();
+    renderReport();
+
+    toast("Siklus laporan berhasil diperbarui.");
+  });
+}
+
+/* ---------- MATA UANG ---------- */
+
+const currencySelect = $("#currencySelect");
+
+if (currencySelect) {
+  currencySelect.value = currency;
+
+  currencySelect.addEventListener("change", event => {
+    const value = event.target.value;
+
+    if (!FIN_CURRENCY[value]) return;
+
+    currency = value;
+    localStorage.setItem(FIN_STORAGE.currency, value);
+
+    renderDashboard();
+    renderTransactionHistory();
+    renderReport();
+  });
+}
+
+/* ---------- BAHASA ---------- */
+
+const languageSelect = $("#languageSelect");
+
+if (languageSelect) {
+  languageSelect.value = currentLanguage;
+
+  languageSelect.addEventListener("change", event => {
+    currentLanguage = event.target.value;
+    localStorage.setItem(
+      FIN_STORAGE.language,
+      currentLanguage
+    );
+
+    if (window.FinLanguage &&
+        typeof window.FinLanguage.setLanguage === "function") {
+      window.FinLanguage.setLanguage(currentLanguage);
+    }
+
+    toast("Bahasa aplikasi diperbarui.");
+  });
+}
+
+/* ---------- INISIALISASI ---------- */
+
+async function initializeFinManagement() {
+  setTheme(theme);
+
+  try {
+    if (!window.FinDB ||
+        typeof window.FinDB.initialize !== "function") {
+      throw new Error("Koneksi database belum tersedia.");
+    }
+
+    await window.FinDB.initialize();
+
+    if (typeof window.FinDB.getCurrentUser === "function") {
+      currentUser = await window.FinDB.getCurrentUser();
+    }
+
+    if (typeof window.FinDB.getCurrentWallet === "function") {
+      currentWallet = await window.FinDB.getCurrentWallet();
+    }
+
+    await loadTransactions();
+
+    if (typeof window.FinDB.getTransactionLogs === "function") {
+      logs = await window.FinDB.getTransactionLogs();
+    }
+
+    renderDashboard();
+    renderTransactionHistory();
+    renderBudgets();
+    renderReminders();
+    renderNotes();
+    renderReport();
+
+    showView("dashboard");
+
+    console.log("Fin.Management V2 berhasil diinisialisasi.");
+
+  } catch (error) {
+    console.error("Inisialisasi Fin.Management gagal:", error);
+
+    toast(
+      "Gagal memuat data: " +
+      (error.message || "Periksa koneksi database.")
+    );
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initializeFinManagement,
+    { once: true }
+  );
+} else {
+  initializeFinManagement();
+}
+
+/* ---------- AKHIR BAGIAN 6/6 ---------- */
