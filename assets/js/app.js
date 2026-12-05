@@ -1840,7 +1840,192 @@ on("#logoutButton", "click", async () => {
 
   window.location.replace("login.html");
 });
+// ==========================================
+// LAPORAN KEUANGAN PROFESIONAL
+// ==========================================
 
+function renderProfessionalReport() {
+  const period = getPeriod(currentPeriod);
+
+  // Semua transaksi pada periode yang dipilih.
+  const items = getPeriodTransactions().slice().sort((a, b) =>
+    String(a.date || "").localeCompare(String(b.date || ""))
+  );
+
+  const incomeItems = items.filter(item => item.type === "income");
+  const expenseItems = items.filter(item => item.type === "expense");
+
+  const income = incomeItems.reduce(
+    (sum, item) => sum + Number(item.amount || 0), 0
+  );
+
+  const expense = expenseItems.reduce(
+    (sum, item) => sum + Number(item.amount || 0), 0
+  );
+
+  // Saldo awal dihitung dari transaksi sebelum periode ini.
+  const openingBalance = transactions
+    .filter(item => {
+      if (!item.date) return false;
+      return new Date(item.date + "T00:00:00") < period.start;
+    })
+    .reduce((sum, item) => {
+      const amount = Number(item.amount || 0);
+      return sum + (item.type === "income" ? amount : -amount);
+    }, 0);
+
+  const closingBalance = openingBalance + income - expense;
+
+  setText("#reportPeriodLabel", periodLabel(period));
+  setText("#reportIncomeTotal", rupiah(income));
+  setText("#reportExpenseTotal", rupiah(expense));
+  setText("#reportTransactionCount", `${items.length} transaksi`);
+
+  // Kartu ringkasan laporan.
+  setHTML("#reportMetrics", `
+    <div class="report-metric">
+      <div class="report-metric-label">Saldo Awal</div>
+      <div class="report-metric-value">${rupiah(openingBalance)}</div>
+    </div>
+
+    <div class="report-metric">
+      <div class="report-metric-label">Total Pemasukan</div>
+      <div class="report-metric-value income-text">${rupiah(income)}</div>
+    </div>
+
+    <div class="report-metric">
+      <div class="report-metric-label">Total Pengeluaran</div>
+      <div class="report-metric-value expense-text">${rupiah(expense)}</div>
+    </div>
+
+    <div class="report-metric">
+      <div class="report-metric-label">Saldo Akhir</div>
+      <div class="report-metric-value">${rupiah(closingBalance)}</div>
+    </div>
+  `);
+
+  // Grafik perbandingan.
+  const maximum = Math.max(income, expense, 1);
+
+  setHTML("#reportComparisonBars", `
+    <div class="report-bar-item">
+      <div class="report-bar-heading">
+        <span class="income-text">Pemasukan</span>
+        <strong>${rupiah(income)}</strong>
+      </div>
+      <div class="report-bar-track">
+        <div class="report-bar-fill income"
+          style="width:${income / maximum * 100}%"></div>
+      </div>
+    </div>
+
+    <div class="report-bar-item">
+      <div class="report-bar-heading">
+        <span class="expense-text">Pengeluaran</span>
+        <strong>${rupiah(expense)}</strong>
+      </div>
+      <div class="report-bar-track">
+        <div class="report-bar-fill expense"
+          style="width:${expense / maximum * 100}%"></div>
+      </div>
+    </div>
+  `);
+
+  // Membuat baris tabel transaksi.
+  function createRows(list) {
+    if (!list.length) {
+      return `<tr><td colspan="6" class="report-empty-row">
+        Belum ada transaksi pada periode ini.
+      </td></tr>`;
+    }
+
+    return list.map((item, index) => `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${esc(formatDate(item.date))}</td>
+        <td>${esc(item.description || "Transaksi")}</td>
+        <td>${esc(categoryLabel(item.category || "Lainnya"))}</td>
+        <td>${esc(item.note || "-")}</td>
+        <td class="number-cell">${rupiah(item.amount)}</td>
+      </tr>
+    `).join("");
+  }
+
+  setHTML("#reportIncomeRows", createRows(incomeItems));
+  setHTML("#reportExpenseRows", createRows(expenseItems));
+
+  const difference = income - expense;
+
+  setHTML("#reportFinalNote", `
+    <strong>Kesimpulan Periode</strong><br>
+    Total pemasukan: <strong class="income-text">${rupiah(income)}</strong><br>
+    Total pengeluaran: <strong class="expense-text">${rupiah(expense)}</strong><br>
+    Selisih pemasukan dan pengeluaran:
+    <strong>${rupiah(difference)}</strong><br>
+    Saldo akhir setelah memperhitungkan saldo awal:
+    <strong>${rupiah(closingBalance)}</strong>
+  `);
+}
+
+// Cetak laporan atau simpan sebagai PDF.
+on("#printReportButton", "click", () => {
+  window.print();
+});
+
+// Ekspor seluruh transaksi periode ke CSV.
+on("#exportReportCsvButton", "click", () => {
+  const items = getPeriodTransactions().slice().sort((a, b) =>
+    String(a.date || "").localeCompare(String(b.date || ""))
+  );
+
+  if (!items.length) {
+    toast("Tidak ada transaksi pada periode ini.");
+    return;
+  }
+
+  const headers = [
+    "No",
+    "Tanggal",
+    "Keterangan",
+    "Jenis",
+    "Kategori",
+    "Catatan",
+    "Nominal"
+  ];
+
+  const rows = items.map((item, index) => [
+    index + 1,
+    item.date || "",
+    item.description || "",
+    item.type === "income" ? "Pemasukan" : "Pengeluaran",
+    item.category || "Lainnya",
+    item.note || "",
+    Number(item.amount || 0)
+  ]);
+
+  const csv = [headers, ...rows]
+    .map(row => row.map(value =>
+      `"${String(value ?? "").replace(/"/g, '""')}"`
+    ).join(","))
+    .join("\n");
+
+  const blob = new Blob(
+    ["\uFEFF" + csv],
+    { type: "text/csv;charset=utf-8;" }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "laporan-keuangan-" +
+    todayISO() + ".csv";
+
+  link.click();
+  URL.revokeObjectURL(url);
+
+  toast("Laporan CSV berhasil dibuat.");
+});
 // Inisialisasi dashboard.
 async function initializeDashboard() {
   try {
