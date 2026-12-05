@@ -1453,8 +1453,8 @@ if (filterSelect) {
 
 /* ---------- PERIODE LAPORAN ---------- */
 
-const previousPeriod = $("#periodPrev");
-const nextPeriod = $("#periodNext");
+const previousPeriod = $("#prevPeriod");
+const nextPeriod = $("#nextPeriod");
 
 if (previousPeriod) {
   previousPeriod.addEventListener("click", () => {
