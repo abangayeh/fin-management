@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101827">
+  <meta name="description" content="Fin. Management - Kelola keuangan keluarga dengan mudah.">
   <title>Fin. Management Khayalan Grup</title>
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -62,21 +64,19 @@
       <div id="walletFeedback" class="feedback"></div>
     </section>
 
-    <!-- PERIODE LAPORAN -->
+    <!-- NAVIGASI PERIODE -->
     <section class="period-section">
       <div class="period-navigation">
-        <button id="prevPeriod" type="button" aria-label="Periode sebelumnya">
-          ‹
-        </button>
+        <button id="prevPeriod" type="button"
+          aria-label="Periode sebelumnya">‹</button>
 
         <div class="period-information">
           <h2 id="periodTitle">Memuat periode...</h2>
           <p id="periodRange"></p>
         </div>
 
-        <button id="nextPeriod" type="button" aria-label="Periode berikutnya">
-          ›
-        </button>
+        <button id="nextPeriod" type="button"
+          aria-label="Periode berikutnya">›</button>
       </div>
 
       <div class="period-actions">
@@ -86,6 +86,10 @@
 
         <button id="exportButton" type="button">
           ▤ Laporan
+        </button>
+
+        <button id="activityButton" type="button">
+          📋 Aktivitas
         </button>
       </div>
     </section>
@@ -161,105 +165,9 @@
       </article>
     </section>
 
-<!-- LAPORAN KEUANGAN PROFESIONAL -->
-<section class="dashboard-card pro-report" id="professionalReport">
-
-  <div class="pro-report-heading">
-    <div>
-      <span class="pro-report-kicker">FINANCIAL STATEMENT</span>
-      <h2>Laporan Keuangan</h2>
-      <p id="reportPeriodLabel">Rincian periode terpilih</p>
-    </div>
-
-    <div class="pro-report-actions">
-      <button type="button" id="printReportButton">
-        ⇩ Cetak / Simpan PDF
-      </button>
-      <button type="button" id="exportReportCsvButton">
-        ▤ Ekspor CSV
-      </button>
-    </div>
-  </div>
-
-  <div class="pro-report-metrics" id="reportMetrics"></div>
-
-  <div class="report-comparison">
-    <div class="report-block-title">
-      <div>
-        <span class="report-eyebrow">OVERVIEW</span>
-        <h3>Perbandingan Pemasukan & Pengeluaran</h3>
-      </div>
-      <span class="report-period-chip" id="reportTransactionCount">
-        0 transaksi
-      </span>
-    </div>
-
-    <div id="reportComparisonBars" class="report-comparison-bars"></div>
-  </div>
-
-  <div class="report-table-section">
-    <div class="report-block-title">
-      <div>
-        <span class="report-eyebrow income-text">INCOME</span>
-        <h3>Rincian Pemasukan</h3>
-      </div>
-      <strong class="report-total income-text" id="reportIncomeTotal">Rp0</strong>
-    </div>
-
-    <div class="report-table-wrap">
-      <table class="pro-report-table">
-        <thead>
-          <tr>
-            <th>No.</th>
-            <th>Tanggal</th>
-            <th>Keterangan</th>
-            <th>Kategori</th>
-            <th>Catatan</th>
-            <th class="number-cell">Nominal</th>
-          </tr>
-        </thead>
-        <tbody id="reportIncomeRows"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="report-table-section">
-    <div class="report-block-title">
-      <div>
-        <span class="report-eyebrow expense-text">EXPENSE</span>
-        <h3>Rincian Pengeluaran</h3>
-      </div>
-      <strong class="report-total expense-text" id="reportExpenseTotal">Rp0</strong>
-    </div>
-
-    <div class="report-table-wrap">
-      <table class="pro-report-table">
-        <thead>
-          <tr>
-            <th>No.</th>
-            <th>Tanggal</th>
-            <th>Keterangan</th>
-            <th>Kategori</th>
-            <th>Catatan</th>
-            <th class="number-cell">Nominal</th>
-          </tr>
-        </thead>
-        <tbody id="reportExpenseRows"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="report-final-note" id="reportFinalNote"></div>
-
-  <p class="report-disclaimer">
-    Laporan disusun otomatis berdasarkan catatan transaksi
-    yang tersimpan pada dompet aktif.
-  </p>
-
-</section>
-    
-    <!-- GRAFIK KATEGORI -->
+    <!-- GRAFIK KATEGORI DAN TREN -->
     <section class="dashboard-grid">
+
       <article class="dashboard-card">
         <div class="section-heading">
           <h2>Pengeluaran per Kategori</h2>
@@ -280,7 +188,6 @@
         </div>
       </article>
 
-      <!-- GRAFIK TREN -->
       <article class="dashboard-card">
         <div class="section-heading">
           <h2>Tren 6 Periode</h2>
@@ -296,6 +203,7 @@
           <span class="legend-expense">● Keluar</span>
         </div>
       </article>
+
     </section>
 
     <!-- RIWAYAT TRANSAKSI -->
@@ -309,27 +217,21 @@
 
       <div class="history-toolbar">
         <div class="transaction-filters">
-          <button
-            type="button"
+          <button type="button"
             class="filter-button active"
-            data-filter="all"
-          >
+            data-filter="all">
             Semua
           </button>
 
-          <button
-            type="button"
+          <button type="button"
             class="filter-button"
-            data-filter="income"
-          >
+            data-filter="income">
             Masuk
           </button>
 
-          <button
-            type="button"
+          <button type="button"
             class="filter-button"
-            data-filter="expense"
-          >
+            data-filter="expense">
             Keluar
           </button>
         </div>
@@ -350,20 +252,6 @@
       </div>
     </section>
 
-    <!-- AKTIVITAS TRANSAKSI -->
-    <section class="dashboard-card activity-section">
-      <div class="section-heading">
-        <h2>📋 Aktivitas Transaksi</h2>
-        <p>Catatan perubahan aktivitas dompet keluarga</p>
-      </div>
-
-      <div id="activityList" class="activity-list"></div>
-
-      <div id="activityEmpty" class="empty-state">
-        <p>Belum ada aktivitas transaksi.</p>
-      </div>
-    </section>
-
     <!-- FOOTER -->
     <footer class="app-footer">
       <p>Dibuat oleh <strong>Muhammad Rozikin</strong></p>
@@ -371,6 +259,161 @@
     </footer>
 
   </div>
+
+  <!-- =================================
+       DIALOG LAPORAN KEUANGAN
+  ================================== -->
+  <dialog id="reportDialog" class="app-dialog report-dialog">
+    <div class="dialog-content report-dialog-content">
+
+      <section class="dashboard-card pro-report"
+        id="professionalReport">
+
+        <div class="pro-report-heading">
+          <div>
+            <span class="pro-report-kicker">FINANCIAL STATEMENT</span>
+            <h2>Laporan Keuangan</h2>
+            <p id="reportPeriodLabel">Rincian periode terpilih</p>
+          </div>
+
+          <button id="closeReportDialog" type="button"
+            aria-label="Tutup laporan">
+            ✕
+          </button>
+        </div>
+
+        <div class="pro-report-actions">
+          <button type="button" id="printReportButton">
+            ⇩ Cetak / Simpan PDF
+          </button>
+
+          <button type="button" id="exportReportCsvButton">
+            ▤ Ekspor CSV
+          </button>
+        </div>
+
+        <!-- RINGKASAN LAPORAN -->
+        <div class="pro-report-metrics" id="reportMetrics"></div>
+
+        <!-- PERBANDINGAN -->
+        <div class="report-comparison">
+          <div class="report-block-title">
+            <div>
+              <span class="report-eyebrow">OVERVIEW</span>
+              <h3>Perbandingan Pemasukan & Pengeluaran</h3>
+            </div>
+
+            <span class="report-period-chip"
+              id="reportTransactionCount">
+              0 transaksi
+            </span>
+          </div>
+
+          <div id="reportComparisonBars"
+            class="report-comparison-bars">
+          </div>
+        </div>
+
+        <!-- RINCIAN PEMASUKAN -->
+        <div class="report-table-section">
+          <div class="report-block-title">
+            <div>
+              <span class="report-eyebrow income-text">INCOME</span>
+              <h3>Rincian Pemasukan</h3>
+            </div>
+
+            <strong class="report-total income-text"
+              id="reportIncomeTotal">Rp0</strong>
+          </div>
+
+          <div class="report-table-wrap">
+            <table class="pro-report-table">
+              <thead>
+                <tr>
+                  <th>No.</th>
+                  <th>Tanggal</th>
+                  <th>Keterangan</th>
+                  <th>Kategori</th>
+                  <th>Catatan</th>
+                  <th class="number-cell">Nominal</th>
+                </tr>
+              </thead>
+
+              <tbody id="reportIncomeRows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- RINCIAN PENGELUARAN -->
+        <div class="report-table-section">
+          <div class="report-block-title">
+            <div>
+              <span class="report-eyebrow expense-text">EXPENSE</span>
+              <h3>Rincian Pengeluaran</h3>
+            </div>
+
+            <strong class="report-total expense-text"
+              id="reportExpenseTotal">Rp0</strong>
+          </div>
+
+          <div class="report-table-wrap">
+            <table class="pro-report-table">
+              <thead>
+                <tr>
+                  <th>No.</th>
+                  <th>Tanggal</th>
+                  <th>Keterangan</th>
+                  <th>Kategori</th>
+                  <th>Catatan</th>
+                  <th class="number-cell">Nominal</th>
+                </tr>
+              </thead>
+
+              <tbody id="reportExpenseRows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- KESIMPULAN -->
+        <div class="report-final-note" id="reportFinalNote"></div>
+
+        <p class="report-disclaimer">
+          Laporan disusun otomatis berdasarkan catatan transaksi
+          yang tersimpan pada dompet aktif.
+        </p>
+
+      </section>
+    </div>
+  </dialog>
+
+  <!-- =================================
+       DIALOG AKTIVITAS TRANSAKSI
+  ================================== -->
+  <dialog id="activityDialog" class="app-dialog activity-dialog">
+    <div class="dialog-content">
+
+      <section class="dashboard-card activity-section">
+        <div class="dialog-heading">
+          <div>
+            <h2>📋 Aktivitas Transaksi</h2>
+            <p>Catatan perubahan aktivitas dompet keluarga</p>
+          </div>
+
+          <button id="closeActivityDialog" type="button"
+            aria-label="Tutup aktivitas">
+            ✕
+          </button>
+        </div>
+
+        <div id="activityList" class="activity-list"></div>
+
+        <div id="activityEmpty" class="empty-state">
+          <p>Belum ada aktivitas transaksi.</p>
+        </div>
+      </section>
+
+    </div>
+  </dialog>
 
   <!-- DIALOG SIKLUS LAPORAN -->
   <dialog id="cycleDialog" class="app-dialog">
@@ -403,13 +446,13 @@
   <!-- DIALOG KOMENTAR TRANSAKSI -->
   <dialog id="commentDialog" class="app-dialog">
     <div class="dialog-content">
+
       <div class="dialog-heading">
         <h2>Komentar Transaksi</h2>
-        <button
-          id="closeCommentDialog"
+
+        <button id="closeCommentDialog"
           type="button"
-          aria-label="Tutup"
-        >
+          aria-label="Tutup">
           ✕
         </button>
       </div>
@@ -429,11 +472,15 @@
           Kirim Komentar
         </button>
       </form>
+
     </div>
   </dialog>
 
   <!-- NOTIFIKASI -->
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast"
+    role="status"
+    aria-live="polite">
+  </div>
 
   <!-- LIBRARY SUPABASE -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
