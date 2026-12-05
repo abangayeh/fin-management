@@ -1572,7 +1572,40 @@ if (saveReceiptButton) {
 }
 
 /* ---------- EKSPOR LAPORAN ---------- */
+const transactionsCsvButton = $("#transactionsCsv");
 
+if (transactionsCsvButton) {
+  transactionsCsvButton.addEventListener("click", () => {
+    const rows = [
+      ["Tanggal", "Keterangan", "Jenis", "Kategori", "Nominal"],
+      ...transactions.map(item => [
+        item.date || item.transaction_date || "",
+        item.description || "",
+        item.type || "",
+        item.category || "",
+        item.amount || 0
+      ])
+    ];
+
+    const csv = rows.map(row =>
+      row.map(csvEscape).join(",")
+    ).join("\n");
+
+    const blob = new Blob(
+      ["\uFEFF" + csv],
+      { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "riwayat-transaksi.csv";
+    link.click();
+
+    URL.revokeObjectURL(url);
+  });
+}
 const csvButton = $("#reportCsv");
 const printButton = $("#printReport");
 
