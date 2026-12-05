@@ -1538,7 +1538,7 @@ if (noteForm) {
 
 /* ---------- SCAN STRUK ---------- */
 
-const receiptInput = $("#receiptImage");
+const receiptInput = $("#receiptFile");
 
 if (receiptInput) {
   receiptInput.addEventListener("change", event => {
