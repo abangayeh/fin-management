@@ -1670,7 +1670,6 @@ onAll(".filter, .filter-button", "click", event => {
     button.dataset.type ||
     "all";
 
-
   document.querySelectorAll(".filter, .filter-button")
     .forEach(item => item.classList.remove("active"));
 
@@ -1678,7 +1677,6 @@ onAll(".filter, .filter-button", "click", event => {
 
   renderHistory();
 });
-
 // Tombol contoh input cepat.
 onAll("[data-value]", "click", event => {
   const input = $("#quickInput");
