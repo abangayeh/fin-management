@@ -2037,19 +2037,15 @@ on("#exportReportCsvButton", "click", () => {
 
 async function initializeDashboard() {
   try {
-    if (!window.FinDB || !window.FinAuth) {
-      throw new Error("Modul autentikasi atau database tidak ditemukan.");
-    }
-
-    // Hubungkan database.
-    await window.FinDB.initialize();
-
-    // Siapkan bahasa dan tema.
+    // Siapkan bahasa dan tema lebih dahulu.
     initializeMultilingual();
     setTheme();
 
-    // Tampilkan profil lebih dahulu.
-    const user = window.FinDB.getCurrentUser?.();
+    // Tampilkan identitas dari sesi login tanpa menunggu database.
+    const user =
+      window.FIN_CURRENT_USER ||
+      window.FinDB?.getCurrentUser?.();
+
     const greeting = $("#userGreeting");
 
     if (greeting) {
@@ -2059,11 +2055,31 @@ async function initializeDashboard() {
         "Pengguna";
     }
 
-    // Muat data transaksi setelah profil ditampilkan.
+    // Periksa modul database dan autentikasi.
+    if (!window.FinDB || !window.FinAuth) {
+      throw new Error(
+        "Modul autentikasi atau database tidak ditemukan."
+      );
+    }
+
+    // Inisialisasi database.
+    await window.FinDB.initialize();
+
+    // Perbarui identitas setelah database siap.
+    const dbUser = window.FinDB.getCurrentUser?.();
+
+    if (greeting && dbUser) {
+      greeting.textContent =
+        dbUser.user_metadata?.full_name ||
+        dbUser.email ||
+        greeting.textContent;
+    }
+
+    // Muat transaksi dan aktivitas.
     await loadTransactions();
     await loadTransactionActivity();
 
-    // Perbarui tampilan dashboard.
+    // Render dashboard.
     render();
 
   } catch (error) {
@@ -2071,6 +2087,7 @@ async function initializeDashboard() {
     toast("Dashboard gagal dimuat. Periksa koneksi dan database.");
   }
 }
+
 
 
 // Periksa login sebelum membuka dashboard.
