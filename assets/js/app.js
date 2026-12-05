@@ -1153,22 +1153,24 @@ function exportReportCSV() {
    BAGIAN 5/6 — SCAN STRUK MULTIBAHASA
    ===================================================== */
 
+
 function setOCRStatus(message) {
-  const status = $("#ocrStatus");
+  const status = $("#ocrProgress");
   if (status) status.textContent = message;
 }
 
 function openReceiptScanner() {
-  const input = $("#receiptImage");
+  const dialog = $("#scanDialog");
 
-  if (!input) {
-    toast("Input foto struk tidak ditemukan.");
+  if (!dialog) {
+    toast("Jendela scan struk tidak ditemukan.");
     return;
   }
 
-  input.click();
+  if (!dialog.open) {
+    dialog.showModal();
+  }
 }
-
 
 async function scanReceipt(file) {
   if (!file || !file.type.startsWith("image/")) {
