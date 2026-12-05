@@ -1769,7 +1769,17 @@ async function initializeFinManagement() {
     renderReminders();
     renderNotes();
     renderReport();
+$$("[data-filter]").forEach(button => {
+  button.addEventListener("click", () => {
+    activeFilter = button.dataset.filter;
 
+    $$("[data-filter]").forEach(item => {
+      item.classList.toggle("active", item === button);
+    });
+
+    renderTransactionHistory();
+  });
+});
     showView("dashboard");
 
     console.log("Fin.Management V2 berhasil diinisialisasi.");
