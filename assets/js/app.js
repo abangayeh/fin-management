@@ -1574,6 +1574,11 @@ if (noteForm) {
 const receiptInput = $("#receiptFile");
 const scanButton = $("#runOcr");
 
+const scanOpenButton = $("#scanOpen");
+
+if (scanOpenButton) {
+  scanOpenButton.addEventListener("click", openReceiptScanner);
+}
 if (scanButton) {
   scanButton.addEventListener("click", async event => {
     event.preventDefault();
