@@ -1350,7 +1350,7 @@ function saveReceiptAsTransaction() {
 
 function showView(viewName) {
   $$(".view").forEach(section => {
-    section.hidden = section.id !== viewName;
+    section.hidden = section.id !== "view-" + viewName;
   });
 
   $$(".nav-item, [data-view]").forEach(button => {
