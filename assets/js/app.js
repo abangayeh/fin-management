@@ -1316,54 +1316,69 @@ function extractReceiptMerchant(text) {
   return lines[0] || "";
 }
 
-function saveReceiptAsTransaction() {
-  const description =
-    $("#receiptMerchant")?.value.trim() || "Pembelian dari struk";
+async function saveReceiptAsTransaction() {
+  const merchant = $("#ocrMerchant")?.value.trim() || "Belanja";
+  const receiptTotal = Number($("#ocrTotal")?.value || 0);
+  const receiptDate = $("#ocrDate")?.value || todayISO();
+  const receiptCurrency = $("#ocrCurrency")?.value || "JPY";
+  const walletAmountInput = $("#ocrWalletAmount")?.value.trim();
+  const receiptText = $("#ocrText")?.value.trim() || "";
 
-  const amount = Number($("#receiptAmount")?.value || 0);
-  const date = $("#receiptDate")?.value || todayISO();
-  const note = $("#receiptText")?.value || "";
-
-  if (!amount || amount <= 0) {
-    toast("Nominal struk belum terbaca. Periksa nominalnya.");
+  if (!receiptTotal || receiptTotal <= 0) {
+    toast("Nominal struk belum benar.");
     return;
   }
 
-  const selectedCurrency =
-    $("#receiptCurrency")?.value || currency;
+  let amount = receiptTotal;
+  const walletCurrency = currency || "IDR";
 
-  if (selectedCurrency !== currency) {
-    toast(
-      "Mata uang struk berbeda. Ubah mata uang atau konversi nominal secara manual sebelum menyimpan."
-    );
-    return;
+  if (receiptCurrency !== walletCurrency) {
+    amount = Number(walletAmountInput);
+
+    if (!amount || amount <= 0) {
+      toast(
+        "Mata uang struk berbeda. Isi nominal hasil konversi ke mata uang dompet."
+      );
+      return;
+    }
   }
 
-  saveTransactionToDatabase({
-    description,
-    amount,
-    type: "expense",
-    category: detectTransactionCategory(description),
-    transaction_date: date,
-    note: note
-  }).then(async () => {
+  const note = [
+    "Scan struk",
+    `Nominal asli: ${money(receiptTotal, receiptCurrency)}`,
+    `Mata uang asli: ${receiptCurrency}`,
+    receiptText ? `Teks struk: ${receiptText}` : ""
+  ].filter(Boolean).join("\n");
+
+  const saveButton = $("#saveOcrTransaction");
+  if (saveButton) saveButton.disabled = true;
+
+  try {
+    await saveTransactionToDatabase({
+      description: merchant,
+      amount,
+      type: "expense",
+      category: detectTransactionCategory(merchant),
+      date: receiptDate,
+      note
+    });
+
     await loadTransactions();
 
-    if (typeof renderDashboard === "function") {
-      renderDashboard();
-    }
+    renderDashboard();
+    renderTransactionHistory();
+    renderReport();
 
-    if (typeof renderTransactionHistory === "function") {
-      renderTransactionHistory();
-    }
+    const dialog = $("#scanDialog");
+    if (dialog?.open) dialog.close();
 
     toast("Transaksi dari struk berhasil disimpan.");
-    setOCRStatus("Transaksi berhasil disimpan.");
-
-  }).catch(error => {
-    console.error("Gagal menyimpan transaksi struk:", error);
-    toast("Gagal menyimpan transaksi: " + error.message);
-  });
+  } catch (error) {
+    console.error("Gagal menyimpan hasil scan:", error);
+    toast("Gagal menyimpan: " + (error.message || "Periksa koneksi."));
+  } finally {
+    if (saveButton) saveButton.disabled = false;
+  }
 }
 
 /* ---------- AKHIR BAGIAN 5/6 ---------- */
