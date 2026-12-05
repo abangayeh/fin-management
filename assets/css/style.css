@@ -872,3 +872,353 @@ textarea:focus-visible{
     scroll-behavior:auto!important
   }
 }
+/* =====================================
+   LAPORAN KEUANGAN PROFESIONAL
+===================================== */
+
+.pro-report {
+  margin-top: 24px;
+  padding: 24px;
+  overflow: hidden;
+}
+
+.pro-report-heading,
+.report-block-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pro-report-kicker,
+.report-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: var(--muted, #8b95a7);
+  margin-bottom: 7px;
+}
+
+.pro-report-heading h2,
+.report-block-title h3 {
+  margin: 0;
+  font-weight: 800;
+}
+
+.pro-report-heading h2 {
+  font-size: 23px;
+}
+
+.pro-report-heading p {
+  margin: 7px 0 0;
+  color: var(--muted, #8b95a7);
+  font-size: 13px;
+}
+
+.pro-report-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.pro-report-actions button {
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 11px;
+  padding: 11px 15px;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--card-bg, #fff);
+  color: var(--text, #222);
+  transition: transform .2s ease, opacity .2s ease;
+}
+
+.pro-report-actions button:hover {
+  transform: translateY(-2px);
+  opacity: .85;
+}
+
+.pro-report-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  margin: 24px 0;
+}
+
+.report-metric {
+  padding: 17px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 15px;
+  background: var(--card-bg, #fff);
+  min-width: 0;
+  animation: reportAppear .45s ease both;
+}
+
+.report-metric-label {
+  color: var(--muted, #8b95a7);
+  font-size: 12px;
+  margin-bottom: 9px;
+}
+
+.report-metric-value {
+  font-size: clamp(15px, 2vw, 21px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.report-comparison,
+.report-table-section {
+  margin-top: 22px;
+  padding: 20px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 16px;
+  background: var(--card-bg, #fff);
+}
+
+.report-block-title h3 {
+  font-size: 16px;
+}
+
+.report-period-chip {
+  padding: 7px 11px;
+  border-radius: 20px;
+  background: var(--soft-bg, #f1f5f9);
+  color: var(--muted, #64748b);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.income-text {
+  color: #16a36a !important;
+}
+
+.expense-text {
+  color: #e05252 !important;
+}
+
+.report-comparison-bars {
+  display: grid;
+  gap: 17px;
+  margin-top: 22px;
+}
+
+.report-bar-item {
+  display: grid;
+  gap: 8px;
+}
+
+.report-bar-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.report-bar-track {
+  height: 12px;
+  background: var(--soft-bg, #edf0f5);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.report-bar-fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  transition: width 1s ease;
+}
+
+.report-bar-fill.income {
+  background: linear-gradient(90deg, #16a36a, #50d6a0);
+}
+
+.report-bar-fill.expense {
+  background: linear-gradient(90deg, #e05252, #ff9696);
+}
+
+.report-total {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.report-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 17px;
+  border-radius: 11px;
+}
+
+.pro-report-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.pro-report-table th,
+.pro-report-table td {
+  padding: 13px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border, #e5e7eb);
+}
+
+.pro-report-table th {
+  background: var(--soft-bg, #f1f5f9);
+  color: var(--muted, #64748b);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+
+.pro-report-table tbody tr {
+  transition: background .2s ease;
+}
+
+.pro-report-table tbody tr:hover {
+  background: var(--soft-bg, #f8fafc);
+}
+
+.pro-report-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pro-report-table .number-cell {
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 800;
+}
+
+.report-empty-row {
+  padding: 25px !important;
+  text-align: center !important;
+  color: var(--muted, #8b95a7);
+}
+
+.report-final-note {
+  margin-top: 20px;
+  padding: 17px;
+  border-radius: 13px;
+  background: var(--soft-bg, #f1f5f9);
+  line-height: 1.8;
+  font-size: 13px;
+}
+
+.report-disclaimer {
+  margin: 15px 0 0;
+  color: var(--muted, #8b95a7);
+  font-size: 11px;
+  text-align: center;
+}
+
+@keyframes reportAppear {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 800px) {
+  .pro-report-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pro-report {
+    padding: 16px;
+  }
+
+  .report-comparison,
+  .report-table-section {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 420px) {
+  .pro-report-heading h2 {
+    font-size: 20px;
+  }
+
+  .pro-report-actions {
+    width: 100%;
+  }
+
+  .pro-report-actions button {
+    flex: 1;
+    font-size: 12px;
+  }
+
+  .pro-report-metrics {
+    gap: 8px;
+  }
+
+  .report-metric {
+    padding: 12px;
+  }
+}
+
+/* Cetak laporan / simpan sebagai PDF */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #professionalReport,
+  #professionalReport * {
+    visibility: visible !important;
+  }
+
+  #professionalReport {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    color: #111 !important;
+    background: #fff !important;
+  }
+
+  .pro-report-actions {
+    display: none !important;
+  }
+
+  .report-table-wrap {
+    overflow: visible;
+  }
+
+  .pro-report-table {
+    min-width: 0;
+    font-size: 10px;
+  }
+
+  .pro-report-table th,
+  .pro-report-table td {
+    padding: 7px 5px;
+    color: #111 !important;
+  }
+
+  .report-table-section,
+  .report-comparison,
+  .report-metric {
+    break-inside: avoid;
+    background: #fff !important;
+    border-color: #ddd !important;
+  }
+
+  .pro-report-table tr {
+    break-inside: avoid;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+}
