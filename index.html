@@ -1,1 +1,119 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <title>Fin. Management — Khayalan Grup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#"><span class="brand-mark">₣</span><span><b>Fin.</b> Management<small>KHAYALAN GRUP</small></span></a>
+    <nav class="main-nav" aria-label="Navigasi utama">
+      <button class="nav-item active" data-view="dashboard"><span>⌂</span> Ringkasan</button>
+      <button class="nav-item" data-view="transactions"><span>↕</span> Transaksi</button>
+      <button class="nav-item" data-view="budgets"><span>◉</span> Anggaran</button>
+      <button class="nav-item" data-view="reports"><span>▥</span> Laporan</button>
+      <button class="nav-item" data-view="reminders"><span>◷</span> Pengingat tagihan</button>
+      <button class="nav-item" data-view="notes"><span>▤</span> Catatan</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="creator-chip"><span class="avatar">MR</span><span><b>Muhammad Rozikin</b><small>Creator · Khayalan Grup</small></span></div>
+      <button class="nav-item" id="activityOpen"><span>⟲</span> Aktivitas transaksi</button>
+      <button class="nav-item" id="settingsOpen"><span>⚙</span> Pengaturan</button>
+    </div>
+  </aside>
 
+  <main class="main-content">
+    <header class="topbar">
+      <button class="icon-btn mobile-menu" id="menuToggle" aria-label="Buka menu">☰</button>
+      <div><p class="eyebrow" id="todayLabel">RUANG KEUANGAN KELUARGA</p><h1 id="pageTitle">Ringkasan keuangan</h1></div>
+      <div class="top-actions">
+        <select id="languageSelect" aria-label="Bahasa">
+          <option value="id">🇮🇩 Indonesia</option><option value="en">🇬🇧 English</option>
+          <option value="ja">🇯🇵 日本語</option><option value="zh">🇨🇳 中文</option><option value="ko">🇰🇷 한국어</option>
+          <option value="ar">العربية</option><option value="ms">Bahasa Melayu</option><option value="th">ไทย</option>
+          <option value="vi">Tiếng Việt</option><option value="fil">Filipino</option><option value="hi">हिन्दी</option>
+          <option value="bn">বাংলা</option><option value="de">Deutsch</option><option value="fr">Français</option>
+          <option value="es">Español</option><option value="pt">Português</option><option value="it">Italiano</option>
+          <option value="ru">Русский</option><option value="tr">Türkçe</option><option value="nl">Nederlands</option>
+        </select>
+        <button class="icon-btn" id="themeToggle" aria-label="Ganti tema">☼</button>
+        <button class="profile-button" id="profileButton"><span class="avatar" id="profileInitial">U</span><span id="userGreeting">Memuat profil…</span></button>
+        <button class="button button-quiet" id="logoutButton">Keluar</button>
+      </div>
+    </header>
+
+    <section class="wallet-banner">
+      <div class="wallet-symbol">⌂</div><div class="wallet-copy"><small>DOMPET KELUARGA</small><b id="walletName">Memuat dompet…</b><span id="walletRole">Keuangan bersama keluarga</span></div>
+      <button class="button button-outline" id="inviteButton">＋ Undang anggota</button>
+      <span class="wallet-feedback" id="walletFeedback"></span>
+    </section>
+
+    <section class="view active" id="view-dashboard">
+      <div class="period-row"><div><span class="eyebrow">PERIODE AKTIF</span><h2 id="periodTitle">Bulan ini</h2><p id="periodRange" class="muted"></p></div><div class="period-controls"><button class="icon-btn" id="prevPeriod">‹</button><button class="button button-quiet" id="currentPeriod">Hari ini</button><button class="icon-btn" id="nextPeriod">›</button><button class="button button-outline" id="cycleButton">⚙ Siklus</button></div></div>
+
+      <div class="summary-grid">
+        <article class="summary-card income"><div class="summary-top"><span>Pemasukan</span><span class="summary-icon">↗</span></div><strong id="totalIncome">¥0</strong><small id="incomeCount">0 transaksi</small></article>
+        <article class="summary-card expense"><div class="summary-top"><span>Pengeluaran</span><span class="summary-icon">↘</span></div><strong id="totalExpense">¥0</strong><small id="expenseCount">0 transaksi</small></article>
+        <article class="summary-card balance"><div class="summary-top"><span>Selisih periode</span><span class="summary-icon">◈</span></div><strong id="periodBalance">¥0</strong><small>Masuk dikurangi keluar</small></article>
+        <article class="summary-card total"><div class="summary-top"><span>Saldo berjalan</span><span class="summary-icon">◎</span></div><strong id="totalBalance">¥0</strong><small>Akumulasi seluruh riwayat</small></article>
+      </div>
+
+      <section class="quick-panel panel">
+        <div class="panel-heading"><div><span class="eyebrow">CATAT TANPA RIBET</span><h2>Transaksi cepat</h2><p class="muted">Contoh: Makan 850 yen · Gaji 8jt · Bensin 100rb</p></div><button class="button button-outline" id="scanOpen">▣ Scan struk</button></div>
+        <form id="quickForm" class="quick-form"><input id="quickInput" autocomplete="off" placeholder="Ketik transaksi, misalnya: makan siang 850 yen" required><button class="button button-primary" type="submit">Simpan transaksi <span>→</span></button></form>
+        <div class="quick-feedback" id="entryFeedback" aria-live="polite"></div>
+      </section>
+
+      <div class="two-column">
+        <section class="panel"><div class="panel-heading"><div><span class="eyebrow">PEMETAAN PENGELUARAN</span><h2>Kategori pengeluaran</h2></div><span class="period-tag" id="categoryPeriod">Periode ini</span></div><div id="categoryChart" class="category-chart"><div class="donut-center"><small>Total keluar</small><b id="categoryTotal">¥0</b></div></div><div id="categoryLegend" class="legend-list"><p class="muted">Belum ada pengeluaran.</p></div></section>
+        <section class="panel"><div class="panel-heading"><div><span class="eyebrow">6 PERIODE TERAKHIR</span><h2>Arus kas</h2></div></div><div id="trendChart" class="trend-chart"></div><div class="chart-key"><span><i class="dot green"></i>Masuk</span><span><i class="dot pink"></i>Keluar</span></div></section>
+      </div>
+      <section class="panel"><div class="panel-heading"><div><span class="eyebrow">CATATAN TERBARU</span><h2>Transaksi terakhir</h2></div><button class="text-button" data-go="transactions">Lihat semua →</button></div><div id="recentTransactions" class="transaction-list"></div><div id="recentEmpty" class="empty-state">Belum ada transaksi pada periode ini.</div></section>
+    </section>
+
+    <section class="view" id="view-transactions">
+      <section class="panel"><div class="panel-heading"><div><span class="eyebrow">SEMUA CATATAN</span><h2>Riwayat transaksi</h2><p class="muted">Data seluruh tanggal, bukan hanya periode aktif.</p></div><button class="button button-outline" id="transactionsCsv">Ekspor CSV</button></div>
+        <div class="toolbar"><input id="transactionSearch" type="search" placeholder="Cari keterangan atau kategori…"><div class="filter-group"><button class="filter-button active" data-filter="all">Semua</button><button class="filter-button" data-filter="income">Masuk</button><button class="filter-button" data-filter="expense">Keluar</button></div></div>
+        <div id="transactionList" class="transaction-list"></div><div id="transactionEmpty" class="empty-state">Tidak ada transaksi yang cocok.</div>
+      </section>
+    </section>
+
+    <section class="view" id="view-budgets"><section class="panel"><div class="panel-heading"><div><span class="eyebrow">KENDALI PENGELUARAN</span><h2>Anggaran bulanan</h2><p class="muted">Tetapkan batas pengeluaran per kategori dan pantau pemakaiannya.</p></div></div><form id="budgetForm" class="inline-form"><input id="budgetCategory" placeholder="Kategori, mis. Makanan" required><input id="budgetAmount" type="number" min="1" placeholder="Batas anggaran" required><button class="button button-primary">Tambah anggaran</button></form><div id="budgetList" class="stack-list"></div></section></section>
+
+    <section class="view" id="view-reports"><section class="panel"><div class="panel-heading"><div><span class="eyebrow">LAPORAN KEUANGAN</span><h2>Laporan periode</h2><p class="muted">Pemasukan dan pengeluaran ditampilkan terpisah dengan saldo awal dan saldo akhir.</p></div><div class="report-actions"><button class="button button-outline" id="reportCsv">Unduh CSV</button><button class="button button-primary" id="printReport">Cetak / PDF</button></div></div><div id="reportContent" class="report-content"></div></section></section>
+
+    <section class="view" id="view-reminders"><section class="panel"><div class="panel-heading"><div><span class="eyebrow">JANGAN TERLAMBAT</span><h2>Pengingat tagihan</h2></div></div><form id="reminderForm" class="inline-form"><input id="reminderName" placeholder="Nama tagihan" required><input id="reminderAmount" type="number" min="0" placeholder="Nominal"><input id="reminderDate" type="date" required><button class="button button-primary">Tambah pengingat</button></form><div id="reminderList" class="stack-list"></div></section></section>
+
+    <section class="view" id="view-notes"><section class="panel"><div class="panel-heading"><div><span class="eyebrow">ARSIP KELUARGA</span><h2>Catatan keuangan</h2><p class="muted">Simpan catatan dan lampiran foto bukti pada perangkat ini.</p></div></div><form id="noteForm" class="note-form"><input id="noteTitle" placeholder="Judul catatan" required><textarea id="noteBody" placeholder="Tulis catatan…" required></textarea><button class="button button-primary">Simpan catatan</button></form><div id="noteList" class="stack-list"></div></section></section>
+
+    <footer class="footer">Fin. Management Khayalan Grup <span>Dibuat oleh <b>Muhammad Rozikin</b></span></footer>
+  </main>
+</div>
+
+<dialog id="cycleDialog" class="dialog"><form method="dialog" id="cycleForm"><div class="dialog-head"><div><span class="eyebrow">PENGATURAN</span><h2>Siklus laporan</h2></div><button class="icon-btn" value="cancel">×</button></div><label for="cycleDay">Tanggal mulai periode setiap bulan</label><select id="cycleDay"><option value="1">Tanggal 1</option><option value="5">Tanggal 5</option><option value="10">Tanggal 10</option><option value="15">Tanggal 15</option><option value="20">Tanggal 20</option><option value="25">Tanggal 25</option><option value="28">Tanggal 28</option></select><div class="dialog-actions"><button class="button button-primary" id="saveCycle" value="default">Simpan</button></div></form></dialog>
+
+<dialog id="scanDialog" class="dialog scan-dialog"><div class="dialog-head"><div><span class="eyebrow">OCR MULTIBAHASA</span><h2>Scan struk belanja</h2><p class="muted">Foto atau pilih struk. Hasil OCR harus diperiksa sebelum disimpan.</p></div><button class="icon-btn" data-close="scanDialog">×</button></div>
+  <label class="upload-zone" for="receiptFile"><span class="upload-icon">▧</span><b>Ambil foto / pilih gambar struk</b><small>Jepretan kamera atau galeri · JPG, PNG, WEBP</small><input id="receiptFile" type="file" accept="image/*" capture="environment"></label>
+  <img id="receiptPreview" class="receipt-preview" alt="Pratinjau struk" hidden>
+  <label for="ocrLanguages">Bahasa OCR</label><select id="ocrLanguages"><option value="jpn+ind+eng">Jepang + Indonesia + Inggris (disarankan)</option><option value="jpn+eng">Jepang + Inggris</option><option value="ind+eng">Indonesia + Inggris</option><option value="chi_sim+eng">Mandarin + Inggris</option><option value="kor+eng">Korea + Inggris</option><option value="tha+eng">Thailand + Inggris</option><option value="vie+eng">Vietnam + Inggris</option><option value="ara+eng">Arab + Inggris</option><option value="deu+fra+spa+eng">Jerman + Prancis + Spanyol + Inggris</option></select>
+  <button class="button button-primary full-button" id="runOcr" disabled>Baca teks struk</button><div id="ocrProgress" class="progress-text" aria-live="polite"></div>
+  <div id="ocrEditor" class="ocr-editor" hidden><label for="ocrText">Teks hasil pembacaan (bisa diedit)</label><textarea id="ocrText" rows="7"></textarea><div class="form-grid"><label>Nama toko<input id="ocrMerchant"></label><label>Tanggal<input id="ocrDate" type="date"></label><label>Mata uang<input id="ocrCurrency" placeholder="JPY / IDR / USD"></label><label>Total pada struk<input id="ocrTotal" inputmode="decimal" placeholder="Contoh: 3580"></label><label class="wide">Nominal setara mata uang dompet (opsional)<input id="ocrWalletAmount" inputmode="decimal" placeholder="Isi hanya jika sudah dikonversi sendiri"></label></div><p class="warning-text">Perhatian: ¥3.580 tidak sama dengan Rp3.580. Jika mata uang struk berbeda dari mata uang dompet, masukkan hasil konversi sendiri sebelum menyimpan. Foto dan teks asli akan disimpan sebagai catatan lokal pada perangkat ini.</p><button class="button button-primary full-button" id="saveOcrTransaction">Pakai hasil scan untuk transaksi</button></div>
+</dialog>
+
+<dialog id="activityDialog" class="dialog"><div class="dialog-head"><div><span class="eyebrow">RIWAYAT PERUBAHAN</span><h2>Aktivitas transaksi</h2></div><button class="icon-btn" data-close="activityDialog">×</button></div><div id="activityList" class="stack-list"></div><div id="activityEmpty" class="empty-state">Belum ada aktivitas.</div></dialog>
+<dialog id="settingsDialog" class="dialog"><div class="dialog-head"><div><span class="eyebrow">PREFERENSI</span><h2>Pengaturan aplikasi</h2></div><button class="icon-btn" data-close="settingsDialog">×</button></div><label for="currencySelect">Mata uang utama dompet</label><select id="currencySelect"><option value="IDR">IDR — Rupiah (Rp)</option><option value="JPY">JPY — Yen Jepang (¥)</option><option value="USD">USD — US Dollar ($)</option><option value="EUR">EUR — Euro (€)</option></select><p class="muted small">Pengaturan mata uang hanya mengubah tampilan angka. Data transaksi lama tidak dikonversi otomatis.</p></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- File koneksi/auth/database/language yang sudah ada TETAP DIPAKAI -->
+<script src="assets/js/supabase.js"></script><script src="assets/js/auth.js"></script><script src="assets/js/database.js"></script><script src="assets/js/language.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="assets/js/app.js"></script>
+</body></html>
