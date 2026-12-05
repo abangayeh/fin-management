@@ -1473,7 +1473,15 @@ if (nextPeriod) {
     }
   });
 }
+const currentPeriodButton = $("#currentPeriod");
 
+if (currentPeriodButton) {
+  currentPeriodButton.addEventListener("click", () => {
+    periodOffset = 0;
+    renderDashboard();
+    renderReport();
+  });
+}
 /* ---------- TEMA ---------- */
 
 const themeButton = $("#themeToggle");
