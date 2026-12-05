@@ -1554,7 +1554,7 @@ if (scanButton) {
   scanButton.addEventListener("click", openReceiptScanner);
 }
 
-const saveReceiptButton = $("#saveReceiptButton");
+const saveReceiptButton = $("#saveOcrTransaction");
 
 if (saveReceiptButton) {
   saveReceiptButton.addEventListener(
