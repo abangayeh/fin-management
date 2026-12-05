@@ -1775,13 +1775,19 @@ on("#saveCycle", "click", () => {
 });
 
 // Ekspor CSV.
-on("#exportButton", "click", () => {
-  const items = getFilteredTransactions();
 
-  if (!items.length) {
-    toast("Tidak ada transaksi untuk diekspor.");
-    return;
+on("#exportButton", "click", () => {
+  const dialog = $("#reportDialog");
+
+  if (!dialog) return;
+
+  renderProfessionalReport();
+
+  if (!dialog.open) {
+    dialog.showModal();
   }
+});
+
 
   const headers = [
     "Tanggal", "Deskripsi", "Jenis",
@@ -2082,3 +2088,38 @@ if (window.FinAuth) {
   console.error("FinAuth tidak tersedia. Periksa pemuatan auth.js.");
   document.documentElement.style.visibility = "visible";
 }
+// ==========================================
+// NAVIGASI DIALOG LAPORAN DAN AKTIVITAS
+// ==========================================
+
+// Tutup laporan.
+on("#closeReportDialog", "click", () => {
+  $("#reportDialog")?.close();
+});
+
+// Buka aktivitas transaksi.
+on("#activityButton", "click", () => {
+  const dialog = $("#activityDialog");
+
+  if (dialog && !dialog.open) {
+    dialog.showModal();
+  }
+});
+
+// Tutup aktivitas transaksi.
+on("#closeActivityDialog", "click", () => {
+  $("#activityDialog")?.close();
+});
+
+// Tutup dialog jika pengguna menekan area luar.
+["reportDialog", "activityDialog"].forEach(id => {
+  const dialog = $("#" + id);
+
+  if (!dialog) return;
+
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog) {
+      dialog.close();
+    }
+  });
+});
