@@ -7,7 +7,6 @@
 // ==========================================
 
 // PENGAMAN LOGIN
-document.documentElement.style.visibility = "hidden";
 
 async function checkDashboardAccess() {
   try {
