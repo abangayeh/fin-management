@@ -1570,30 +1570,28 @@ if (noteForm) {
 /* ---------- SCAN STRUK ---------- */
 
 const receiptInput = $("#receiptFile");
-
-if (receiptInput) {
-  receiptInput.addEventListener("change", event => {
-    const file = event.target.files?.[0];
-
-    if (file) scanReceipt(file);
-  });
-}
-
 const scanButton = $("#runOcr");
 
 if (scanButton) {
-  scanButton.addEventListener("click", openReceiptScanner);
+  scanButton.addEventListener("click", async event => {
+    event.preventDefault();
+
+    const file = receiptInput?.files?.[0];
+
+    if (!file) {
+      toast("Ambil foto atau pilih gambar struk terlebih dahulu.");
+      return;
+    }
+
+    scanButton.disabled = true;
+
+    try {
+      await scanReceipt(file);
+    } finally {
+      scanButton.disabled = false;
+    }
+  });
 }
-
-const saveReceiptButton = $("#saveOcrTransaction");
-
-if (saveReceiptButton) {
-  saveReceiptButton.addEventListener(
-    "click",
-    saveReceiptAsTransaction
-  );
-}
-
 /* ---------- EKSPOR LAPORAN ---------- */
 const transactionsCsvButton = $("#transactionsCsv");
 
