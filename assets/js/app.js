@@ -63,13 +63,26 @@ function escapeHTML(value) {
   })[char]);
 }
 
-function money(value) {
-  const info = FIN_CURRENCY[currency] || FIN_CURRENCY.JPY;
+function money(value, currencyCode = currency) {
+  const code = String(currencyCode || "IDR").toUpperCase();
+  const amount = Number(value || 0);
 
-  return info.symbol + Number(value || 0).toLocaleString(
-    info.locale,
-    { maximumFractionDigits: info.digits }
-  );
+  try {
+    const locale = currentLanguage === "id"
+      ? "id-ID"
+      : currentLanguage;
+
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: code
+    }).format(amount);
+
+  } catch (error) {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR"
+    }).format(amount);
+  }
 }
 
 function todayISO() {
