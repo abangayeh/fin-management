@@ -2034,32 +2034,36 @@ on("#exportReportCsvButton", "click", () => {
   toast("Laporan CSV berhasil dibuat.");
 });
 // Inisialisasi dashboard.
+
 async function initializeDashboard() {
   try {
     if (!window.FinDB || !window.FinAuth) {
       throw new Error("Modul autentikasi atau database tidak ditemukan.");
     }
 
+    // Hubungkan database.
     await window.FinDB.initialize();
 
+    // Siapkan bahasa dan tema.
     initializeMultilingual();
-
     setTheme();
 
-    await loadTransactions();
-    await loadTransactionActivity();
-
+    // Tampilkan profil lebih dahulu.
     const user = window.FinDB.getCurrentUser?.();
-
     const greeting = $("#userGreeting");
 
-    if (greeting && user) {
+    if (greeting) {
       greeting.textContent =
-        user.user_metadata?.full_name ||
-        user.email ||
+        user?.user_metadata?.full_name ||
+        user?.email ||
         "Pengguna";
     }
 
+    // Muat data transaksi setelah profil ditampilkan.
+    await loadTransactions();
+    await loadTransactionActivity();
+
+    // Perbarui tampilan dashboard.
     render();
 
   } catch (error) {
@@ -2067,6 +2071,7 @@ async function initializeDashboard() {
     toast("Dashboard gagal dimuat. Periksa koneksi dan database.");
   }
 }
+
 
 // Periksa login sebelum membuka dashboard.
 if (window.FinAuth) {
