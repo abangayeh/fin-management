@@ -1548,7 +1548,7 @@ if (receiptInput) {
   });
 }
 
-const scanButton = $("#scanReceiptButton");
+const scanButton = $("#runOcr");
 
 if (scanButton) {
   scanButton.addEventListener("click", openReceiptScanner);
