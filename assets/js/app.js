@@ -1574,7 +1574,13 @@ if (saveReceiptButton) {
 /* ---------- EKSPOR LAPORAN ---------- */
 
 const csvButton = $("#reportCsv");
+const printButton = $("#printReport");
 
+if (printButton) {
+  printButton.addEventListener("click", () => {
+    window.print();
+  });
+}
 if (csvButton) {
   csvButton.addEventListener("click", exportReportCSV);
 }
