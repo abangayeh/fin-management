@@ -1169,9 +1169,10 @@ function openReceiptScanner() {
   input.click();
 }
 
+
 async function scanReceipt(file) {
   if (!file || !file.type.startsWith("image/")) {
-    toast("Pilih file gambar struk yang valid.");
+    toast("Pilih gambar struk yang valid.");
     return;
   }
 
@@ -1183,16 +1184,33 @@ async function scanReceipt(file) {
   ocrImage = file;
 
   const preview = $("#receiptPreview");
+  const editor = $("#ocrEditor");
+  const textInput = $("#ocrText");
+  const merchantInput = $("#ocrMerchant");
+  const dateInput = $("#ocrDate");
+  const currencyInput = $("#ocrCurrency");
+  const totalInput = $("#ocrTotal");
+  const languageInput = $("#ocrLanguages");
 
   if (preview) {
-    preview.src = URL.createObjectURL(file);
+    if (preview.dataset.objectUrl) {
+      URL.revokeObjectURL(preview.dataset.objectUrl);
+    }
+
+    const imageUrl = URL.createObjectURL(file);
+    preview.src = imageUrl;
+    preview.dataset.objectUrl = imageUrl;
     preview.hidden = false;
   }
 
-  setOCRStatus("Membaca struk... Mohon tunggu.");
+  if (editor) editor.hidden = true;
+
+  setOCRStatus("Menyiapkan mesin pembaca struk...");
 
   try {
-    const result = await Tesseract.recognize(file, "jpn+eng", {
+    const languages = languageInput?.value || "jpn+ind+eng";
+
+    const result = await Tesseract.recognize(file, languages, {
       logger: message => {
         if (message.status === "recognizing text") {
           const percent = Math.round(
@@ -1215,17 +1233,20 @@ async function scanReceipt(file) {
     const date = extractReceiptDate(text);
     const merchant = extractReceiptMerchant(text);
 
-    const merchantInput = $("#receiptMerchant");
-    const dateInput = $("#receiptDate");
-    const amountInput = $("#receiptAmount");
-    const textInput = $("#receiptText");
-
+    if (textInput) textInput.value = text;
     if (merchantInput) merchantInput.value = merchant;
     if (dateInput) dateInput.value = date;
-    if (amountInput && amount !== null) {
-      amountInput.value = amount;
+    if (totalInput) totalInput.value = amount ?? "";
+
+    if (currencyInput) {
+      currencyInput.value =
+        /[¥￥]/.test(text) ? "JPY" :
+        /Rp/i.test(text) ? "IDR" :
+        /\$/.test(text) ? "USD" :
+        /€/.test(text) ? "EUR" : "";
     }
-    if (textInput) textInput.value = text;
+
+    if (editor) editor.hidden = false;
 
     setOCRStatus(
       "Pembacaan selesai. Periksa dan koreksi hasil sebelum menyimpan."
@@ -1233,7 +1254,9 @@ async function scanReceipt(file) {
 
   } catch (error) {
     console.error("OCR error:", error);
-    setOCRStatus("Gagal membaca struk. Coba gambar lain.");
+    setOCRStatus(
+      "Gagal membaca struk. Periksa koneksi atau coba gambar lain."
+    );
   }
 }
 
