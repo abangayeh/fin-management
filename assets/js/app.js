@@ -1117,20 +1117,51 @@ function getPeriodTransactions() {
 }
 
 // Menghitung total pemasukan dan pengeluaran.
+
+// Ringkasan periode dengan saldo berjalan.
 function calculateSummary(items = getPeriodTransactions()) {
   const income = items
     .filter(item => item.type === "income")
-    .reduce((total, item) => total + Number(item.amount || 0), 0);
+    .reduce((total, item) =>
+      total + Number(item.amount || 0), 0
+    );
 
   const expense = items
     .filter(item => item.type === "expense")
-    .reduce((total, item) => total + Number(item.amount || 0), 0);
+    .reduce((total, item) =>
+      total + Number(item.amount || 0), 0
+    );
 
-  return {
-    income,
-    expense,
-    balance: income - expense
-  };
+  // Saldo membawa sisa uang dari seluruh periode sebelumnya.
+  const period = getPeriod(currentPeriod);
+
+  const allTransactionsUntilPeriodEnd = transactions.filter(item => {
+    if (!item.date) return false;
+
+    return item.date <= todayISODate(period.end);
+  });
+
+  const balance = allTransactionsUntilPeriodEnd.reduce(
+    (total, item) => {
+      const amount = Number(item.amount || 0);
+
+      return total + (
+        item.type === "income" ? amount : -amount
+      );
+    },
+    0
+  );
+
+  return { income, expense, balance };
+}
+
+// Format tanggal untuk batas akhir periode.
+function todayISODate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
 }
 
 // Memperbarui angka ringkasan dashboard.
