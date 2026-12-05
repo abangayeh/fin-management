@@ -1524,6 +1524,7 @@ function render() {
   renderDonut();
   renderTrend();
   renderHistory();
+  renderProfessionalReport();
 
   const categoryPeriod = $("#categoryPeriod");
 
