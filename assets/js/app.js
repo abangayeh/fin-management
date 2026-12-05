@@ -1853,10 +1853,20 @@ async function initializeDashboard() {
 if (window.FinAuth) {
   document.documentElement.style.visibility = "hidden";
 
-  checkDashboardAccess().then(authorized => {
-    if (!authorized) return;
+  checkDashboardAccess()
+    .then(async authorized => {
+      if (!authorized) return;
 
-    document.documentElement.style.visibility = "visible";
-    initializeDashboard();
-  });
+      document.documentElement.style.visibility = "visible";
+
+      await initializeDashboard();
+    })
+    .catch(error => {
+      console.error("Akses dashboard gagal:", error);
+      document.documentElement.style.visibility = "visible";
+    });
+
+} else {
+  console.error("FinAuth tidak tersedia. Periksa pemuatan auth.js.");
+  document.documentElement.style.visibility = "visible";
 }
