@@ -1565,7 +1565,7 @@ if (saveReceiptButton) {
 
 /* ---------- EKSPOR LAPORAN ---------- */
 
-const csvButton = $("#exportCSV");
+const csvButton = $("#reportCsv");
 
 if (csvButton) {
   csvButton.addEventListener("click", exportReportCSV);
