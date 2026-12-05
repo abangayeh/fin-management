@@ -1614,6 +1614,14 @@ if (scanButton) {
     }
   });
 }
+const saveOcrButton = $("#saveOcrTransaction");
+
+if (saveOcrButton) {
+  saveOcrButton.addEventListener("click", async event => {
+    event.preventDefault();
+    await saveReceiptAsTransaction();
+  });
+}
 /* ---------- EKSPOR LAPORAN ---------- */
 const transactionsCsvButton = $("#transactionsCsv");
 
