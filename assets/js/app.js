@@ -388,7 +388,7 @@ async function saveTransactionToDatabase(data) {
     amount: Number(data.amount),
     type: data.type,
     category: data.category,
-    transaction_date: data.transaction_date || data.date || todayISO(),
+    date: data.date || data.transaction_date || todayISO(),
     note: data.note || ""
   };
 
