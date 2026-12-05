@@ -1349,7 +1349,7 @@ function saveReceiptAsTransaction() {
 /* ---------- NAVIGASI HALAMAN ---------- */
 
 function showView(viewName) {
-  $$(".view-section").forEach(section => {
+  $$(".view").forEach(section => {
     section.hidden = section.id !== viewName;
   });
 
