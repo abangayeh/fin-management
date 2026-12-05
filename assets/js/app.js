@@ -1851,7 +1851,6 @@ async function initializeDashboard() {
 
 // Periksa login sebelum membuka dashboard.
 if (window.FinAuth) {
-  document.documentElement.style.visibility = "hidden";
 
   checkDashboardAccess()
     .then(async authorized => {
