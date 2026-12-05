@@ -1176,15 +1176,14 @@ function calculateCategoryTotals(items = getPeriodTransactions()) {
 }
 
 // Membuat data transaksi yang sudah difilter.
+// Menampilkan seluruh riwayat transaksi.
 function getFilteredTransactions() {
   let result = [...transactions];
 
-  const period = getPeriod(currentPeriod);
-
-  result = result.filter(item => dateInPeriod(item.date, period));
-
   if (transactionFilter !== "all") {
-    result = result.filter(item => item.type === transactionFilter);
+    result = result.filter(item =>
+      item.type === transactionFilter
+    );
   }
 
   if (transactionSearch) {
@@ -1206,7 +1205,6 @@ function getFilteredTransactions() {
     String(b.date || "").localeCompare(String(a.date || ""))
   );
 }
-
 // Menghapus transaksi.
 async function deleteTransaction(id) {
   if (!id) return false;
